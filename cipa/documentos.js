@@ -42,10 +42,6 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     exigir(edital && inicio && fim && (inscricaoLocal || processo.linkEdital) && votacao && horario && local,
       'Salve a divulgação do edital, as informações de inscrição e as informações da votação.');
   }
-  if (modelo === 'sindicato') {
-    exigir(sindicato, 'Informe o sindicato nos dados da eleição.');
-    exigir(edital && inicio && fim && votacao, 'Salve as datas do edital, das inscrições e da eleição.');
-  }
   if (modelo === 'cartaz' || modelo === 'cedula') exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
   if (modelo === 'presenca') exigir(votacao && local, 'Salve a data e o local da votação.');
   if (modelo === 'apuracao') exigir(apuracao && votacao, 'Salve a data da votação e a apuração antes de gerar a ata.');
@@ -126,18 +122,19 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(dataComunicado))
       : '____ de __________________ de ________';
     elemento('p', (cidadeComunicado || '________________________') + ', ' + dataEmissao + '.', carta);
-    elemento('p', 'AO\n' + sindicato.toLocaleUpperCase('pt-BR'), carta).className = 'comunicado-destinatario';
+    elemento('p', 'AO\n' + (sindicato || '________________________________________').toLocaleUpperCase('pt-BR'), carta).className = 'comunicado-destinatario';
     elemento('h3', 'Ref. Processo eleitoral da CIPA', carta);
 
     const identificacaoEmpresa = [empresa.nome, empresa.endereco && 'situada em ' + empresa.endereco,
       documento && 'inscrita sob ' + documento].filter(Boolean).join(', ');
     elemento('p', identificacaoEmpresa + ', vem comunicar o início do processo eleitoral da Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA), gestão ' +
       ano + (unidade ? ', no estabelecimento ' + unidade : '') + ', conforme o cronograma abaixo.', carta);
-    const divulgacao = data(edital) + (fimDivulgacaoEdital ? ' a ' + data(fimDivulgacaoEdital) : '');
+    const preencherData = valor => data(valor) || '____/____/________';
+    const divulgacao = preencherData(edital) + (fimDivulgacaoEdital ? ' a ' + data(fimDivulgacaoEdital) : '');
     elemento('p', [
-      'Prazo para inscrição dos candidatos: ' + periodo,
+      'Prazo para inscrição dos candidatos: ' + preencherData(inicio) + ' a ' + preencherData(fim),
       'Divulgação do edital da eleição: ' + divulgacao,
-      'Data da eleição: ' + data(votacao),
+      'Data da eleição: ' + preencherData(votacao),
       'Apuração dos votos: ' + (data(dataApuracaoPrevista) || 'A definir'),
       'Reunião de posse: ' + (data(posse) || 'A definir')
     ].join('\n'), carta);

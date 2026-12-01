@@ -140,6 +140,7 @@ function abrir(id) {
   mostrarPrazosMandato();
   $('empresa').value = empresa?.nome ?? '';
   $('editor').hidden = false;
+  $('aviso-documento').hidden = true;
   cancelarEdicao();
   renderizar();
   online.abrir(versao ? processo : null);
@@ -374,18 +375,23 @@ executar(composicao, () => {
 });
 
 $('modelos').onclick = async evento => {
-  const modelo = evento.target.closest('[data-modelo]')?.dataset.modelo;
-  if (!modelo) return;
+  const botao = evento.target.closest('[data-modelo]');
+  if (!botao) return;
+  const modelo = botao.dataset.modelo;
+  const atual = processo;
+  const aviso = $('aviso-documento');
+  aviso.hidden = false;
+  aviso.textContent = 'Preparando documento…';
+  botao.disabled = true;
   try {
-    const atual = processo;
     let dadosDocumento = atual;
     if (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco')) {
-      const { url, anonKey } = window.SUPABASE_CONFIG;
       const consulta = new URLSearchParams({
         select: 'endereco,telefone',
         id: 'eq.' + atual.empresa.id
       });
       try {
+        const { url, anonKey } = window.SUPABASE_CONFIG;
         const resposta = await fetch(url + '/rest/v1/empresas?' + consulta, {
           headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey },
           signal: AbortSignal.timeout(5000)
@@ -406,9 +412,15 @@ $('modelos').onclick = async evento => {
       }
     }
     prepararDocumento($('papel'), modelo, dadosDocumento, candidatosOrdenados());
+    aviso.hidden = true;
     $('previsao').showModal();
   } catch (erro) {
-    avisar(erro.message);
+    if (processo === atual) {
+      aviso.hidden = false;
+      aviso.textContent = erro.message || 'Não foi possível abrir a prévia do documento.';
+    }
+  } finally {
+    botao.disabled = false;
   }
 };
 $('imprimir').onclick = () => window.print();
