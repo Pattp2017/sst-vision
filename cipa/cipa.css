@@ -73,3 +73,12 @@ dialog::backdrop {background:#17333788}
 .cedula-cabecalho {text-align:center;font-weight:700}
 #papel .cedula-rodape {display:flex;justify-content:flex-end;margin-top:4px}
 #papel .cedula-rodape img {width:auto;height:18px;max-width:54px;object-fit:contain}
+
+.comunicado-sindicato {font-family:Georgia,"Times New Roman",serif;line-height:1.45}
+.comunicado-cabecalho {text-align:center;border-bottom:1px solid #333;margin-bottom:24px;padding-bottom:8px}
+#papel .comunicado-cabecalho header {justify-content:center;margin-bottom:6px}
+#papel .comunicado-cabecalho h2 {font-size:1.25em;margin-bottom:5px}
+.comunicado-cabecalho p {margin-bottom:0}
+.comunicado-destinatario {font-weight:bold;margin-top:24px}
+.comunicado-sindicato h3 {font-size:1em;text-decoration:underline}
+.comunicado-fechamento {display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:28px;break-inside:avoid}

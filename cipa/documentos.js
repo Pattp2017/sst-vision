@@ -6,7 +6,6 @@ const candidatoCompleto = candidato => [
 export function prepararDocumento(papel, modelo, processo, candidatos) {
   const titulo = {
     edital: 'Edital de convocação para eleição da CIPA',
-    sindicato: 'Comunicação de início do processo eleitoral',
     inscricao: 'Ficha de inscrição de candidato',
     cartaz: 'Candidatos à eleição da CIPA',
     cedula: 'Cédula de votação',
@@ -38,11 +37,14 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   const periodo = data(inicio) + ' a ' + data(fim);
   const assinatura = '\n\n________________________________________';
 
-  if (modelo === 'edital' || modelo === 'sindicato') {
+  if (modelo === 'edital') {
     exigir(edital && inicio && fim && inscricaoLocal && votacao && horario && local,
       'Salve a divulgação do edital, as informações de inscrição e as informações da votação.');
   }
-  if (modelo === 'sindicato') exigir(sindicato, 'Informe o sindicato nos dados da eleição.');
+  if (modelo === 'sindicato') {
+    exigir(sindicato, 'Informe o sindicato nos dados da eleição.');
+    exigir(edital && inicio && fim && votacao, 'Salve as datas do edital, das inscrições e da eleição.');
+  }
   if (modelo === 'cartaz' || modelo === 'cedula') exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
   if (modelo === 'presenca') exigir(votacao && local, 'Salve a data e o local da votação.');
   if (modelo === 'apuracao') exigir(apuracao && votacao, 'Salve a data da votação e a apuração antes de gerar a ata.');
@@ -58,6 +60,48 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       logo.src = imagem;
       logo.alt = alt;
     }
+  }
+
+  if (modelo === 'sindicato') {
+    const carta = elemento('div', '');
+    carta.className = 'comunicado-sindicato';
+    const cabecalho = elemento('div', '', carta);
+    cabecalho.className = 'comunicado-cabecalho';
+    logos(cabecalho, null);
+    elemento('h2', empresa.nome, cabecalho);
+    const documento = empresa.numero_documento && [empresa.tipo_documento, empresa.numero_documento].filter(Boolean).join(' ');
+    const contato = [documento, empresa.endereco, empresa.telefone && 'Telefone ' + empresa.telefone].filter(Boolean).join(' · ');
+    if (contato) elemento('p', contato, cabecalho);
+
+    const { cidadeComunicado, dataComunicado, fimDivulgacaoEdital, dataApuracaoPrevista,
+      signatarioComunicado, funcaoComunicado } = processo;
+    const dataEmissao = dataComunicado
+      ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(dataComunicado))
+      : '____ de __________________ de ________';
+    elemento('p', (cidadeComunicado || '________________________') + ', ' + dataEmissao + '.', carta);
+    elemento('p', 'AO\n' + sindicato.toLocaleUpperCase('pt-BR'), carta).className = 'comunicado-destinatario';
+    elemento('h3', 'Ref. Processo eleitoral da CIPA', carta);
+
+    const identificacaoEmpresa = [empresa.nome, empresa.endereco && 'situada em ' + empresa.endereco,
+      documento && 'inscrita sob ' + documento].filter(Boolean).join(', ');
+    elemento('p', identificacaoEmpresa + ', vem comunicar o início do processo eleitoral da Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA), gestão ' +
+      ano + (unidade ? ', no estabelecimento ' + unidade : '') + ', conforme o cronograma abaixo.', carta);
+    const divulgacao = data(edital) + (fimDivulgacaoEdital ? ' a ' + data(fimDivulgacaoEdital) : '');
+    elemento('p', [
+      'Prazo para inscrição dos candidatos: ' + periodo,
+      'Divulgação do edital da eleição: ' + divulgacao,
+      'Data da eleição: ' + data(votacao),
+      'Apuração dos votos: ' + (data(dataApuracaoPrevista) || 'A definir'),
+      'Reunião de posse: ' + (data(posse) || 'A definir')
+    ].join('\n'), carta);
+    elemento('p', 'Sendo o que tínhamos para o momento, subscrevemo-nos.', carta);
+    elemento('p', 'Atenciosamente,', carta);
+    const fechamento = elemento('div', '', carta);
+    fechamento.className = 'comunicado-fechamento';
+    elemento('p', '________________________________________\n' +
+      [signatarioComunicado, funcaoComunicado || 'Representante da organização'].filter(Boolean).join('\n'), fechamento);
+    elemento('p', 'Recebido em ____/____/________\n________________________________________\nProtocolo ou assinatura do sindicato', fechamento);
+    return;
   }
 
   if (modelo === 'cedula') {
@@ -95,13 +139,6 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     elemento('p', 'Inscrições individuais: ' + periodo + '\nLocal ou canal de inscrição: ' + inscricaoLocal +
       '\nVotação secreta: ' + localData + '\nDivulgação do edital: ' + data(edital));
     elemento('p', assinatura + '\nResponsável pela convocação');
-  }
-  if (modelo === 'sindicato') {
-    elemento('p', 'Ao sindicato ' + sindicato + ',');
-    elemento('p', 'Comunicamos o início do processo eleitoral para escolha dos representantes dos empregados na CIPA deste estabelecimento.');
-    elemento('p', 'Edital previsto para: ' + data(edital) + '\nInscrições: ' + periodo + '\nVotação prevista: ' + localData);
-    elemento('p', 'Data da comunicação: ____/____/________' + assinatura + '\nRepresentante da organização');
-    elemento('p', 'Registro da confirmação de entrega: _______________________________________');
   }
   if (modelo === 'inscricao') {
     elemento('p', 'Nome: _____________________________________________________________\n\nCargo: _________________________ Setor: ___________________________\n\nApelido (opcional): __________________________________________________');

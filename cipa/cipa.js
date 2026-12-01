@@ -282,7 +282,7 @@ executar($('buscar'), async () => {
   if (nome.length < 2) throw new Error('Informe pelo menos duas letras do nome da empresa.');
   const { url, anonKey } = window.SUPABASE_CONFIG;
   const filtro = new URLSearchParams({
-    select: 'id,nome,numero_documento,tipo_documento',
+    select: 'id,nome,numero_documento,tipo_documento,endereco,telefone',
     nome: 'ilike.*' + nome + '*',
     order: 'nome',
     limit: '50'
@@ -373,11 +373,33 @@ executar(composicao, () => {
   salvar({ composicao: valores }, 'Composição salva.');
 });
 
-$('modelos').onclick = evento => {
+$('modelos').onclick = async evento => {
   const modelo = evento.target.closest('[data-modelo]')?.dataset.modelo;
   if (!modelo) return;
   try {
-    prepararDocumento($('papel'), modelo, processo, candidatosOrdenados());
+    const atual = processo;
+    let dadosDocumento = atual;
+    if (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco')) {
+      const { url, anonKey } = window.SUPABASE_CONFIG;
+      const consulta = new URLSearchParams({
+        select: 'endereco,telefone',
+        id: 'eq.' + atual.empresa.id
+      });
+      try {
+        const resposta = await fetch(url + '/rest/v1/empresas?' + consulta, {
+          headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey },
+          signal: AbortSignal.timeout(5000)
+        });
+        if (resposta.ok) {
+          const [cadastro] = await resposta.json();
+          dadosDocumento = { ...atual, empresa: { ...atual.empresa, ...cadastro } };
+        }
+      } catch {
+        // A carta ainda pode ser gerada com a identificação disponível.
+      }
+    }
+    if (processo !== atual || $('editor').hidden) return;
+    prepararDocumento($('papel'), modelo, dadosDocumento, candidatosOrdenados());
     $('previsao').showModal();
   } catch (erro) {
     avisar(erro.message);
