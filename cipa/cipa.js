@@ -61,9 +61,10 @@ let sugestaoPendente = 0;
 
 async function preencherCronograma() {
   const sequencia = ++sugestaoPendente;
-  const { fimMandato, edital, inicio, fim, votacao, posse, prazoEditalDias } = dados.elements;
+  const { fimMandato, edital, inicio, fim, votacao, posse, prazoEditalDias, prazoSindicatoDias, dataComunicado } = dados.elements;
   const termino = fimMandato.value;
   const antecedencia = antecedenciaEdital(prazoEditalDias);
+  const antecedenciaSindicato = prazoSindicatoDias.validity.valid ? prazoSindicatoDias.valueAsNumber || 0 : 0;
   mostrarPrazosMandato();
   if (!termino || !fimMandato.validity.valid) return;
 
@@ -73,7 +74,7 @@ async function preencherCronograma() {
     const { url, anonKey } = window.SUPABASE_CONFIG;
     const consulta = new URLSearchParams({
       select: 'data',
-      and: `(data.gte.${somarDias(termino, -antecedencia - 30)},data.lte.${somarDias(termino, 30)})`
+      and: `(data.gte.${somarDias(termino, -Math.max(antecedencia, antecedenciaSindicato) - 30)},data.lte.${somarDias(termino, 30)})`
     });
     const resposta = await fetch(url + '/rest/v1/treinamento_feriados?' + consulta, {
       headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey },
@@ -87,6 +88,11 @@ async function preencherCronograma() {
   if (sequencia !== sugestaoPendente || fimMandato.value !== termino || antecedenciaEdital(prazoEditalDias) !== antecedencia) return;
 
   if (!edital.value) edital.value = diaUtil(somarDias(termino, -antecedencia), -1, feriados);
+  if (!dataComunicado.value && prazoSindicatoDias.value && prazoSindicatoDias.validity.valid) {
+    const limiteComunicado = somarDias(termino, -prazoSindicatoDias.valueAsNumber);
+    const inicioProcesso = edital.value || somarDias(termino, -antecedencia);
+    dataComunicado.value = diaUtil([limiteComunicado, somarDias(inicioProcesso, -1)].sort()[0], -1, feriados);
+  }
   if (!votacao.value) votacao.value = diaUtil(somarDias(termino, -30), -1, feriados);
   if (!inicio.value && (!fim.value || somarDias(edital.value, 15) <= fim.value)
       && somarDias(edital.value, 15) < votacao.value) inicio.value = edital.value;

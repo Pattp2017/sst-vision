@@ -172,7 +172,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       'Prazo para inscrição dos candidatos: ' + preencherData(inicio) + ' a ' + preencherData(fim),
       'Divulgação do edital da eleição: ' + divulgacao,
       'Data da eleição: ' + preencherData(votacao),
-      'Apuração dos votos: ' + (data(dataApuracaoPrevista) || 'A definir'),
+      'Apuração dos votos: ' + (data(dataApuracaoPrevista || votacao) || 'A definir'),
       'Reunião de posse: ' + (data(posse) || 'A definir')
     ].join('\n'), carta);
     elemento('p', 'Sendo o que tínhamos para o momento, subscrevemo-nos.', carta);
