@@ -105,3 +105,16 @@ dialog::backdrop {background:#17333788}
   #papel .edital-sigla {font-size:64pt}
   .edital-eleicao {font-size:25pt}
 }
+
+.termo-imagem-cipa {line-height:1.5}
+.termo-imagem-cipa + .termo-imagem-cipa {border-top:1px solid #bbb;margin-top:28px;padding-top:24px}
+.termo-imagem-identificacao {font-weight:700}
+.termo-imagem-assinatura {margin-top:24px;break-inside:avoid}
+@media print {
+  .termo-imagem-cipa + .termo-imagem-cipa {
+    break-before:page;
+    border-top:0;
+    margin-top:0;
+    padding-top:0;
+  }
+}

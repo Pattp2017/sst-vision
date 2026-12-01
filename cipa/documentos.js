@@ -42,7 +42,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     exigir(edital && inicio && fim && (inscricaoLocal || processo.linkEdital) && votacao && horario && local,
       'Salve a divulgação do edital, as informações de inscrição e as informações da votação.');
   }
-  if (modelo === 'cartaz' || modelo === 'cedula') exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
+  if (['cartaz', 'cedula', 'termo-imagem'].includes(modelo)) exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
   if (modelo === 'presenca') exigir(votacao && local, 'Salve a data e o local da votação.');
   if (modelo === 'apuracao') exigir(apuracao && votacao, 'Salve a data da votação e a apuração antes de gerar a ata.');
   if (modelo === 'posse') exigir(posse && composicao, 'Salve a data da posse e a composição antes de gerar a ata.');
@@ -57,6 +57,34 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       logo.src = imagem;
       logo.alt = alt;
     }
+  }
+
+  if (modelo === 'termo-imagem') {
+    for (const candidato of candidatos) {
+      const termo = elemento('div', '');
+      termo.className = 'termo-imagem-cipa';
+      logos(termo, null);
+      elemento('h2', 'Termo de autorização de uso de imagem', termo);
+      elemento('p', 'Cartaz de candidatos à CIPA · ' + identificacao, termo).className = 'termo-imagem-identificacao';
+
+      const autorizacao = elemento('p', '', termo);
+      autorizacao.append('Eu, ');
+      elemento('strong', candidato.nome, autorizacao);
+      autorizacao.append(', candidato(a) à representação dos empregados na CIPA, autorizo, de forma livre e voluntária, a ');
+      elemento('strong', empresa.nome, autorizacao);
+      autorizacao.append(' a utilizar a fotografia que forneci, acompanhada do meu nome, exclusivamente para me identificar no cartaz de candidatos à eleição da CIPA, gestão ' +
+        ano + ', afixado no mural interno ' + (unidade ? 'do estabelecimento ' + unidade : 'da empresa') + '.');
+
+      elemento('p', 'A autorização vale da afixação do cartaz até o encerramento da votação, incluindo eventual prorrogação. Qualquer uso da fotografia em outros canais ou para outra finalidade dependerá de nova autorização.', termo);
+      elemento('p', 'A autorização é opcional. Minha candidatura e a divulgação do meu nome na relação de candidatos independem da autorização para uso da foto.', termo);
+      elemento('p', 'Posso revogar esta autorização a qualquer momento, gratuitamente, mediante solicitação ao RH ou à Comissão Eleitoral. Após o recebimento da solicitação, a empresa retirará ou substituirá o cartaz que contém a minha fotografia.', termo);
+
+      const assinaturaTermo = elemento('div', '', termo);
+      assinaturaTermo.className = 'termo-imagem-assinatura';
+      elemento('p', 'Local e data: __________________________________________', assinaturaTermo);
+      elemento('p', assinatura.trimStart() + '\nAssinatura do(a) candidato(a)', assinaturaTermo);
+    }
+    return;
   }
 
   if (modelo === 'edital') {
