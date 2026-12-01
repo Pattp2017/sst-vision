@@ -33,6 +33,7 @@
           <label>Empresa selecionada <input id="empresa" readonly></label>
           <label>Estabelecimento / unidade <input name="unidade" maxlength="160"></label>
           <label>Ano da gestão <input name="ano" type="number" min="2000" max="2199" required></label>
+          <label>Fim do mandato atual <input name="fimMandato" type="date" min="1900-01-01" max="2199-12-31" aria-describedby="ajuda-mandato"><small id="ajuda-mandato">Deixe em branco na primeira implantação.</small></label>
           <label>Divulgação do edital <input name="edital" type="date"></label>
           <label>Início das inscrições <input name="inicio" type="date"></label>
           <label>Fim das inscrições <input name="fim" type="date"></label>
@@ -45,6 +46,7 @@
           <label>Logo da empresa <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp"></label>
           <label>Logo de apoio (opcional) <input id="logoApoio" type="file" accept="image/png,image/jpeg,image/webp"></label>
         </div>
+        <p id="prazos-mandato" role="status" hidden></p>
         <button>Salvar dados</button>
         <button type="button" id="limpar-logos" class="secondary">Remover logos</button>
       </form>

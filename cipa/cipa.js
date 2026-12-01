@@ -44,6 +44,32 @@ function listar() {
   $('processos').value = versao ? processo.id : '';
 }
 
+function mostrarPrazosMandato() {
+  const { fimMandato, edital, votacao } = dados.elements;
+  const aviso = $('prazos-mandato');
+  aviso.hidden = !fimMandato.value || !fimMandato.validity.valid;
+  if (aviso.hidden) {
+    aviso.textContent = '';
+    return;
+  }
+
+  const limite = dias => new Date(fimMandato.valueAsNumber - dias * 86_400_000).toISOString().slice(0, 10);
+  const prazoEdital = limite(60);
+  const prazoVotacao = limite(30);
+  const exibirData = iso => iso.split('-').reverse().join('/');
+  const alertas = [];
+  if (edital.value && edital.value > prazoEdital) alertas.push('O edital informado está fora do prazo.');
+  if (votacao.value && votacao.value > prazoVotacao) alertas.push('A votação informada está fora do prazo.');
+  aviso.textContent = [
+    `Prazos da NR-05 · Edital até ${exibirData(prazoEdital)} · Votação até ${exibirData(prazoVotacao)}.`,
+    ...alertas
+  ].join(' ');
+}
+
+for (const nome of ['fimMandato', 'edital', 'votacao']) {
+  dados.elements[nome].addEventListener('input', mostrarPrazosMandato);
+}
+
 function abrir(id) {
   versao = id ? localStorage.getItem(prefixo + id) : null;
   processo = versao ? JSON.parse(versao) : { id: crypto.randomUUID(), candidatos: [] };
@@ -54,6 +80,7 @@ function abrir(id) {
   $('buscar').hidden = Boolean(versao);
   dados.reset();
   preencher(dados, processo);
+  mostrarPrazosMandato();
   $('empresa').value = empresa?.nome ?? '';
   $('editor').hidden = false;
   cancelarEdicao();
