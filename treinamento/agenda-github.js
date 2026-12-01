@@ -119,7 +119,7 @@
       <div class="grid-2" style="margin-top:12px"><label>Cliente<div style="position:relative"><input id="loteCliente" autocomplete="off" placeholder="Digite qualquer parte do nome"><div id="loteClienteSugestoes" style="display:none;position:absolute;z-index:30;left:0;right:0;top:100%;max-height:220px;overflow:auto;background:#fff;border:1px solid #ccd5d1;border-radius:0 0 8px 8px;box-shadow:0 5px 14px rgba(0,0,0,.10)"></div></div></label><label>Ano<select id="loteAno"><option value="">Selecione...</option>${anos.map(x=>'<option>'+x+'</option>').join('')}</select></label></div>
       <div class="grid-2" style="margin-top:8px">
         <label>Nome do participante<input id="loteNome" placeholder="Digite qualquer parte do nome"></label>
-        <label>CPF do participante<input id="loteCpf" type="text" inputmode="numeric" placeholder="Digite o CPF"></label>
+        <label>CPF do participante<input id="loteCpf" type="text" inputmode="numeric" placeholder="Digite o CPF completo"></label>
       </div>
       <div style="display:flex;gap:22px;margin:14px 0"><label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="loteLista" checked style="width:18px;height:18px"> Lista de Presença</label><label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="loteCert" checked style="width:18px;height:18px"> Certificados</label></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0"><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="loteSelecionarTodos" style="width:18px;height:18px"> Selecionar todos os treinamentos filtrados</label><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="loteAvancarFase" style="width:18px;height:18px"> Avançar para fase 4/4 após gerar</label></div><div id="loteTreinamentos" style="border:1px solid #dde6e3;border-radius:10px;padding:10px;max-height:42vh;overflow:auto"><span style="color:#6c757d">Selecione cliente e ano.</span></div>
@@ -132,6 +132,16 @@
     const todos = modal.querySelector('#loteSelecionarTodos');
     const sugestoes = modal.querySelector('#loteClienteSugestoes');
     const norm = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const avancarFaseCampo = modal.querySelector('#loteAvancarFase');
+    function filtroParticipante() {
+      const nome = norm(nomeParticipante.value);
+      const cpf = limparCPFAgenda(cpfParticipante.value);
+      return {
+        cpfIncompleto: Boolean(cpfParticipante.value.trim()) && cpf.length !== 11,
+        filtrar: nome || cpf ? pessoa => (!nome || norm(pessoa.nome).includes(nome))
+          && (!cpf || limparCPFAgenda(pessoa.cpf) === cpf) : null
+      };
+    }
     let revisao = 0;
     let consultaAtual;
 
@@ -164,19 +174,24 @@
     async function atualizar() {
       const busca = ++revisao;
       const qCliente = norm(cliente.value);
-      const qNome = norm(nomeParticipante.value);
-      const qCpf = limparCPFAgenda(cpfParticipante.value);
+      const { filtrar, cpfIncompleto } = filtroParticipante();
+      avancarFaseCampo.disabled = Boolean(filtrar || cpfIncompleto);
+      if (avancarFaseCampo.disabled) avancarFaseCampo.checked = false;
       let lista = eventos.filter(e => (!qCliente || norm(e.empresa).includes(qCliente))
         && String(e.data_inicio || '').startsWith(ano.value) && e.id_turma && norm(e.status) !== 'cancelado');
       todos.checked = todos.indeterminate = false;
       todos.disabled = btn.disabled = true;
-      if ((qNome || qCpf) && lista.length) {
+      if (cpfIncompleto) {
+        area.replaceChildren();
+        area.textContent = 'Informe os 11 dígitos do CPF.';
+        return;
+      }
+      if (filtrar && lista.length) {
         area.textContent = 'Buscando treinamentos pelo participante...';
         try {
           const participantes = await participantesDasTurmas(lista);
           if (busca !== revisao || !modal.isConnected) return;
-          const turmas = new Set(participantes.filter(p => (!qNome || norm(p.nome).includes(qNome))
-            && (!qCpf || limparCPFAgenda(p.cpf).includes(qCpf))).map(p => String(p.turma_id)));
+          const turmas = new Set(participantes.filter(filtrar).map(p => String(p.turma_id)));
           lista = lista.filter(e => turmas.has(String(e.id_turma)));
         } catch (erro) {
           if (busca === revisao && modal.isConnected) area.textContent = 'Erro ao buscar participantes: ' + erro.message;
@@ -226,18 +241,31 @@
     nomeParticipante.oninput = cpfParticipante.oninput = atualizar;
     cliente.oninput=atualizarSugestoes;cliente.onchange=atualizar;ano.onchange=atualizar;modal.querySelector('#fecharGeracaoLote').onclick=fechar;
     btn.onclick=async()=>{
-      const op={lista:modal.querySelector('#loteLista').checked,certificados:modal.querySelector('#loteCert').checked};const avancarFase=modal.querySelector('#loteAvancarFase').checked;
+      const { filtrar, cpfIncompleto } = filtroParticipante();
+      if (cpfIncompleto) return alert('Informe os 11 dígitos do CPF.');
+      const op={lista:modal.querySelector('#loteLista').checked,certificados:modal.querySelector('#loteCert').checked};
+      const avancarFase = !filtrar && avancarFaseCampo.checked;
       if(!op.lista&&!op.certificados)return alert('Marque Lista de Presença, Certificados ou ambos.');
       const ids=[...modal.querySelectorAll('.loteItem:checked')].map(c=>c.dataset.id),selecionados=ids.map(id=>eventos.find(e=>String(e.id)===String(id))).filter(Boolean);
       if(!selecionados.length)return;
       if(!window.showDirectoryPicker)return alert('Seu navegador não permite selecionar pastas. Use Chrome ou Edge atualizado.');
       if(!window.gerarTreinamentoLoteGithub)return alert('Módulo de geração não carregado.');
-      let raiz;try{raiz=await window.showDirectoryPicker({mode:'readwrite'});}catch(e){if(e?.name!=='AbortError')alert('Não foi possível abrir a pasta: '+e.message);return;}
+      let raiz;
+      try {
+        raiz = await window.showDirectoryPicker({mode:'readwrite'});
+        if (filtrar) {
+          const momento = new Date().toISOString().replace(/[:.]/g, '-');
+          raiz = await raiz.getDirectoryHandle('Geração por participante - ' + momento, { create: true });
+        }
+      } catch (e) {
+        if (e?.name !== 'AbortError') alert('Não foi possível abrir a pasta: ' + e.message);
+        return;
+      }
       btn.disabled=true;cliente.disabled=ano.disabled=nomeParticipante.disabled=cpfParticipante.disabled=true;const status=modal.querySelector('#loteStatus');let erros=[],gerados=[],listasTermos=[];
-      for(let i=0;i<selecionados.length;i++){const ev=selecionados[i],tr=treinamentos.find(t=>String(t.id)===String(ev.treinamento_id)),nome=tr?.apelido||ev.treinamento||'Treinamento';try{const lista=await window.gerarTreinamentoLoteGithub(ev,raiz,{...op,termoImagem:false},msg=>{status.innerHTML='<strong>'+(i+1)+' de '+selecionados.length+' - '+nome+'</strong><br>'+msg;});gerados.push(ev);if(lista)listasTermos.push({ev,lista});}catch(e){erros.push(nome+': '+e.message);}}
+      for(let i=0;i<selecionados.length;i++){const ev=selecionados[i],tr=treinamentos.find(t=>String(t.id)===String(ev.treinamento_id)),nome=tr?.apelido||ev.treinamento||'Treinamento';try{const lista=await window.gerarTreinamentoLoteGithub(ev,raiz,{...op,termoImagem:false,filtrarParticipante:filtrar},msg=>{status.innerHTML='<strong>'+(i+1)+' de '+selecionados.length+' - '+nome+'</strong><br>'+msg;});gerados.push(ev);if(lista)listasTermos.push({ev,lista});}catch(e){erros.push(nome+': '+e.message);}}
       if(op.lista&&listasTermos.length){try{status.textContent='Gerando termos de uso de imagem...';await window.gerarTermosImagemLoteGithub(listasTermos,raiz);}catch(e){erros.push('Termos de imagem: '+e.message);}}
       const clientes=[...new Map(selecionados.map(e=>[String(e.empresa_id||e.empresa||'').trim().toLowerCase(),e])).values()];
-      for(const evCliente of clientes){try{status.textContent='Gerando controle de vencimentos de '+evCliente.empresa+'...';const destino=clientes.length>1?await raiz.getDirectoryHandle(String(evCliente.empresa||'Cliente').replace(/[<>:"/\\|?*\x00-\x1F]/g,' ').trim()||'Cliente',{create:true}):raiz;await window.gerarControleVencimentosClienteGithub(evCliente,destino,{silencioso:true});}catch(e){erros.push('Vencimentos - '+evCliente.empresa+': '+e.message);}}
+      if(!filtrar)for(const evCliente of clientes){try{status.textContent='Gerando controle de vencimentos de '+evCliente.empresa+'...';const destino=clientes.length>1?await raiz.getDirectoryHandle(String(evCliente.empresa||'Cliente').replace(/[<>:"/\\|?*\x00-\x1F]/g,' ').trim()||'Cliente',{create:true}):raiz;await window.gerarControleVencimentosClienteGithub(evCliente,destino,{silencioso:true});}catch(e){erros.push('Vencimentos - '+evCliente.empresa+': '+e.message);}}
       if(avancarFase){for(const ev of gerados){try{await supabaseFetch('treinamento_agenda?id=eq.'+encodeURIComponent(ev.id),{method:'PATCH',body:JSON.stringify({etapa:4,atualizado_em:new Date().toISOString()})});ev.etapa=4;}catch(e){erros.push('Fase 4/4 - '+(ev.treinamento||ev.id)+': '+e.message);}}desenhar();}
       cliente.disabled=ano.disabled=nomeParticipante.disabled=cpfParticipante.disabled=false;btn.disabled=false;status.innerHTML=erros.length?'<strong>Concluído com '+erros.length+' erro(s).</strong><br>'+erros.join('<br>'):'<strong>Concluído.</strong> '+selecionados.length+' treinamento(s) processado(s).';
     };

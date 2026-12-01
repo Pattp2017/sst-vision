@@ -50,6 +50,6 @@
     }
     return await supabaseFetch('treinamento_historico_documentos',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({turma_id:turmaId,tipo:'Certificado',cpf:cpfLimpo,status:'Gerado',criado_em:agora})});
   };
-  window.obterCertificadosGithub=async function(ev){const d=await carregar(ev);return{...d,documentos:d.participantes.map(p=>({nome:p.nome,cpf:p.cpf,participante:p,html:htmlCertificado(d.turma,p,d.identidade)}))};};
+  window.obterCertificadosGithub=async function(ev, filtrarParticipante){const d=window.ParticipantesTreinamento.filtrarParaDocumentos(await carregar(ev), filtrarParticipante);return{...d,documentos:d.participantes.map(p=>({nome:p.nome,cpf:p.cpf,participante:p,html:htmlCertificado(d.turma,p,d.identidade)}))};};
   window.abrirCertificadosGithub=async function(ev){try{const d=await carregar(ev);render(ev,d.turma,d.participantes,d.identidade);}catch(e){alert('Erro ao abrir certificados: '+e.message);}};
 })();

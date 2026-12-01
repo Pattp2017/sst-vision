@@ -329,9 +329,9 @@
     const gerarLista=opcoes.lista!==false,gerarCert=opcoes.certificados!==false;
     // Relatórios de vencimento são gerados uma vez por cliente ao concluir o lote.
     let lista=null,certs=null;
-    if(gerarLista&&gerarCert)[lista,certs]=await Promise.all([window.obterListaPresencaGithub(ev),window.obterCertificadosGithub(ev)]);
-    else if(gerarLista)lista=await window.obterListaPresencaGithub(ev);
-    else certs=await window.obterCertificadosGithub(ev);
+    if(gerarLista&&gerarCert)[lista,certs]=await Promise.all([window.obterListaPresencaGithub(ev,opcoes.filtrarParticipante),window.obterCertificadosGithub(ev,opcoes.filtrarParticipante)]);
+    else if(gerarLista)lista=await window.obterListaPresencaGithub(ev,opcoes.filtrarParticipante);
+    else certs=await window.obterCertificadosGithub(ev,opcoes.filtrarParticipante);
     const nomeTreinamento=(lista?.turma?.treinamento||certs?.turma?.treinamento||ev.treinamento||'Treinamento');
     if(gerarLista){
       progresso('Gerando lista de presença...');

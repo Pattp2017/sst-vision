@@ -68,5 +68,12 @@
     });
   }
 
-  window.ParticipantesTreinamento = { carregar, localizarPorCpf, garantirCadastros, nomeNormalizado };
+  function filtrarParaDocumentos(dados, filtrarParticipante) {
+    if (!filtrarParticipante) return dados;
+    const participantes = dados.participantes.filter(filtrarParticipante);
+    if (!participantes.length) throw new Error('Nenhum participante corresponde ao filtro nesta turma.');
+    return { ...dados, participantes };
+  }
+
+  window.ParticipantesTreinamento = { carregar, localizarPorCpf, garantirCadastros, nomeNormalizado, filtrarParaDocumentos };
 })();
