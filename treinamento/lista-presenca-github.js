@@ -22,7 +22,7 @@
       </table>
       <table class="dados-periodo">
         <colgroup><col class="data"><col class="data"><col><col class="carga"></colgroup>
-        <tr class="faixa"><th>Data Inicial</th><th>Data Final</th><th>Nome do Treinamento</th><th>Carga Horária</th></tr>
+        <tr class="faixa"><th>Data Inicial</th><th>Data Final</th><th>Treinamento</th><th>Carga Horária</th></tr>
         <tr><td>${esc(dataBr(turma.data_inicio))}</td><td>${esc(dataBr(turma.data_fim))}</td><td>${esc(turma.treinamento||'')}</td><td>${esc(formatarCarga(turma.carga_horaria))}</td></tr>
       </table>
     </div>`;
