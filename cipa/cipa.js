@@ -44,6 +44,58 @@ function listar() {
   $('processos').value = versao ? processo.id : '';
 }
 
+const diaEmMs = 86_400_000;
+const somarDias = (iso, dias) => new Date(Date.parse(iso) + dias * diaEmMs).toISOString().slice(0, 10);
+
+function diaUtil(data, passo, feriados) {
+  while ([0, 6].includes(new Date(data).getUTCDay()) || feriados.has(data)) {
+    data = somarDias(data, passo);
+  }
+  return data;
+}
+
+let sugestaoPendente = 0;
+
+async function preencherCronograma() {
+  const sequencia = ++sugestaoPendente;
+  const { fimMandato, edital, inicio, fim, votacao, posse } = dados.elements;
+  const termino = fimMandato.value;
+  mostrarPrazosMandato();
+  if (!termino || !fimMandato.validity.valid) return;
+
+  const feriados = new Set();
+  let calendarioDisponivel = true;
+  try {
+    const { url, anonKey } = window.SUPABASE_CONFIG;
+    const consulta = new URLSearchParams({
+      select: 'data',
+      and: `(data.gte.${somarDias(termino, -90)},data.lte.${somarDias(termino, 30)})`
+    });
+    const resposta = await fetch(url + '/rest/v1/treinamento_feriados?' + consulta, {
+      headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!resposta.ok) throw new Error('Calendário indisponível.');
+    for (const item of await resposta.json()) feriados.add(item.data);
+  } catch {
+    calendarioDisponivel = false;
+  }
+  if (sequencia !== sugestaoPendente || fimMandato.value !== termino) return;
+
+  if (!edital.value) edital.value = diaUtil(somarDias(termino, -60), -1, feriados);
+  if (!votacao.value) votacao.value = diaUtil(somarDias(termino, -30), -1, feriados);
+  if (!inicio.value && (!fim.value || somarDias(edital.value, 15) <= fim.value)
+      && somarDias(edital.value, 15) < votacao.value) inicio.value = edital.value;
+  if (!fim.value && inicio.value && somarDias(inicio.value, 15) < votacao.value) {
+    fim.value = somarDias(inicio.value, 15);
+  }
+  if (!posse.value) posse.value = diaUtil(somarDias(termino, 1), 1, feriados);
+  mostrarPrazosMandato();
+  if (!calendarioDisponivel) {
+    $('prazos-mandato').textContent += ' Calendário de feriados indisponível. Confira os dias de expediente sugeridos.';
+  }
+}
+
 function mostrarPrazosMandato() {
   const { fimMandato, edital, votacao } = dados.elements;
   const aviso = $('prazos-mandato');
@@ -66,11 +118,15 @@ function mostrarPrazosMandato() {
   ].join(' ');
 }
 
+dados.elements.fimMandato.addEventListener('change', preencherCronograma);
+$('sugerir-cronograma').onclick = preencherCronograma;
+
 for (const nome of ['fimMandato', 'edital', 'votacao']) {
   dados.elements[nome].addEventListener('input', mostrarPrazosMandato);
 }
 
 function abrir(id) {
+  sugestaoPendente++;
   versao = id ? localStorage.getItem(prefixo + id) : null;
   processo = versao ? JSON.parse(versao) : { id: crypto.randomUUID(), candidatos: [] };
   empresa = processo.empresa;
