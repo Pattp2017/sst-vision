@@ -24,7 +24,10 @@ export function criarGestaoInscricoes({ importar, importada }) {
     $('desativar-inscricoes').hidden = !ativo;
     const link = new URL('./inscricao.html', location.href);
     link.hash = new URLSearchParams({ token: eleicao?.token_inscricao ?? '' }).toString();
-    $('link-cipa').value = ativo ? link.href : '';
+    const campo = $('link-cipa');
+    campo.value = ativo ? link.href : '';
+    campo.dataset.inicio = eleicao?.inicio_inscricoes ?? '';
+    campo.dataset.fim = eleicao?.fim_inscricoes ?? '';
   }
 
   async function buscarEleicao(id) {

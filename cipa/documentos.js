@@ -1,3 +1,5 @@
+import { qrcode } from '../vendor/qrcode/qrcode.mjs';
+
 const data = valor => valor ? valor.split('-').reverse().join('/') : '';
 const candidatoCompleto = candidato => [
   candidato.nome, candidato.cargo, candidato.apelido && 'Apelido: ' + candidato.apelido
@@ -5,7 +7,6 @@ const candidatoCompleto = candidato => [
 
 export function prepararDocumento(papel, modelo, processo, candidatos) {
   const titulo = {
-    edital: 'Edital de convocação para eleição da CIPA',
     inscricao: 'Ficha de inscrição de candidato',
     cartaz: 'Candidatos à eleição da CIPA',
     cedula: 'Cédula de votação',
@@ -38,7 +39,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   const assinatura = '\n\n________________________________________';
 
   if (modelo === 'edital') {
-    exigir(edital && inicio && fim && inscricaoLocal && votacao && horario && local,
+    exigir(edital && inicio && fim && (inscricaoLocal || processo.linkEdital) && votacao && horario && local,
       'Salve a divulgação do edital, as informações de inscrição e as informações da votação.');
   }
   if (modelo === 'sindicato') {
@@ -60,6 +61,52 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       logo.src = imagem;
       logo.alt = alt;
     }
+  }
+
+  if (modelo === 'edital') {
+    const cartaz = elemento('div', '');
+    cartaz.className = 'edital-cartaz';
+    elemento('p', 'Comissão Interna de Prevenção de Acidentes e de Assédio', cartaz).className = 'edital-abertura';
+    elemento('p', 'Eleição da', cartaz).className = 'edital-eleicao';
+    elemento('h2', 'CIPA', cartaz).className = 'edital-sigla';
+    elemento('p', 'Gestão ' + ano, cartaz).className = 'edital-gestao';
+    elemento('h3', 'Edital de convocação · NR-05', cartaz).className = 'edital-faixa';
+    elemento('p', [empresa.nome, unidade].filter(Boolean).join(' · '), cartaz).className = 'edital-empresa';
+    elemento('p', 'A empresa convoca os empregados deste estabelecimento para eleger seus representantes na CIPA.', cartaz);
+
+    const informacoes = elemento('dl', '', cartaz);
+    const dadosEdital = [
+      ['Inscrições', 'De ' + periodo + '. Os empregados do estabelecimento podem se candidatar, independentemente do setor ou local de trabalho.'],
+      ['Local ou canal de inscrição', inscricaoLocal],
+      ['Votação secreta', localData],
+      ['Divulgação do edital', data(edital)]
+    ];
+    if (processo.vagasTitulares && processo.vagasSuplentes) {
+      dadosEdital.splice(1, 0, ['Vagas dos empregados',
+        processo.vagasTitulares + ' titular(es) e ' + processo.vagasSuplentes + ' suplente(s).']);
+    }
+    for (const [rotulo, valor] of dadosEdital) {
+      if (!valor) continue;
+      const item = elemento('div', '', informacoes);
+      elemento('dt', rotulo, item);
+      elemento('dd', valor, item);
+    }
+    elemento('p', assinatura + '\nResponsável pela convocação', cartaz);
+    const rodape = elemento('footer', '', cartaz);
+    if (processo.linkEdital) {
+      const codigo = qrcode(0, 'M');
+      codigo.addData(processo.linkEdital);
+      codigo.make();
+      const online = elemento('div', '', rodape);
+      online.className = 'edital-online';
+      const imagem = elemento('img', '', online);
+      imagem.src = codigo.createDataURL(5, 20);
+      imagem.alt = 'QR Code do formulário de inscrição';
+      const link = elemento('a', 'Inscrição online', online);
+      link.href = processo.linkEdital;
+    }
+    logos(rodape);
+    return;
   }
 
   if (modelo === 'sindicato') {
@@ -134,12 +181,6 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   logos(papel);
   elemento('h2', titulo[modelo]);
   elemento('p', identificacao);
-  if (modelo === 'edital') {
-    elemento('p', 'A organização convoca os empregados deste estabelecimento para a eleição dos seus representantes na Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA).');
-    elemento('p', 'Inscrições individuais: ' + periodo + '\nLocal ou canal de inscrição: ' + inscricaoLocal +
-      '\nVotação secreta: ' + localData + '\nDivulgação do edital: ' + data(edital));
-    elemento('p', assinatura + '\nResponsável pela convocação');
-  }
   if (modelo === 'inscricao') {
     elemento('p', 'Nome: _____________________________________________________________\n\nCargo: _________________________ Setor: ___________________________\n\nApelido (opcional): __________________________________________________');
     elemento('p', 'Solicito minha inscrição como candidato(a) à representação dos empregados na CIPA.');
