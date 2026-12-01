@@ -63,9 +63,18 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     for (const candidato of candidatos) {
       const termo = elemento('div', '');
       termo.className = 'termo-imagem-cipa';
-      logos(termo, null);
-      elemento('h2', 'Termo de autorização de uso de imagem', termo);
-      elemento('p', 'Cartaz de candidatos à CIPA · ' + identificacao, termo).className = 'termo-imagem-identificacao';
+      const cabecalho = elemento('div', '', termo);
+      cabecalho.className = 'termo-imagem-cabecalho';
+      if (processo.logoEmpresa) {
+        cabecalho.classList.add('com-logo');
+        const logo = elemento('img', '', cabecalho);
+        logo.src = processo.logoEmpresa;
+        logo.alt = empresa.nome;
+      }
+      const titulos = elemento('div', '', cabecalho);
+      titulos.className = 'termo-imagem-titulos';
+      elemento('h2', 'Termo de autorização de uso de imagem', titulos);
+      elemento('p', 'Cartaz de candidatos à CIPA · ' + identificacao, titulos).className = 'termo-imagem-identificacao';
 
       const autorizacao = elemento('p', '', termo);
       autorizacao.append('Eu, ');
