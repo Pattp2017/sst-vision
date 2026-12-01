@@ -55,12 +55,15 @@ function diaUtil(data, passo, feriados) {
   return data;
 }
 
+const antecedenciaEdital = campo => campo.validity.valid && campo.value ? campo.valueAsNumber : 60;
+
 let sugestaoPendente = 0;
 
 async function preencherCronograma() {
   const sequencia = ++sugestaoPendente;
-  const { fimMandato, edital, inicio, fim, votacao, posse } = dados.elements;
+  const { fimMandato, edital, inicio, fim, votacao, posse, prazoEditalDias } = dados.elements;
   const termino = fimMandato.value;
+  const antecedencia = antecedenciaEdital(prazoEditalDias);
   mostrarPrazosMandato();
   if (!termino || !fimMandato.validity.valid) return;
 
@@ -70,7 +73,7 @@ async function preencherCronograma() {
     const { url, anonKey } = window.SUPABASE_CONFIG;
     const consulta = new URLSearchParams({
       select: 'data',
-      and: `(data.gte.${somarDias(termino, -90)},data.lte.${somarDias(termino, 30)})`
+      and: `(data.gte.${somarDias(termino, -antecedencia - 30)},data.lte.${somarDias(termino, 30)})`
     });
     const resposta = await fetch(url + '/rest/v1/treinamento_feriados?' + consulta, {
       headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey },
@@ -81,9 +84,9 @@ async function preencherCronograma() {
   } catch {
     calendarioDisponivel = false;
   }
-  if (sequencia !== sugestaoPendente || fimMandato.value !== termino) return;
+  if (sequencia !== sugestaoPendente || fimMandato.value !== termino || antecedenciaEdital(prazoEditalDias) !== antecedencia) return;
 
-  if (!edital.value) edital.value = diaUtil(somarDias(termino, -60), -1, feriados);
+  if (!edital.value) edital.value = diaUtil(somarDias(termino, -antecedencia), -1, feriados);
   if (!votacao.value) votacao.value = diaUtil(somarDias(termino, -30), -1, feriados);
   if (!inicio.value && (!fim.value || somarDias(edital.value, 15) <= fim.value)
       && somarDias(edital.value, 15) < votacao.value) inicio.value = edital.value;
@@ -98,7 +101,7 @@ async function preencherCronograma() {
 }
 
 function mostrarPrazosMandato() {
-  const { fimMandato, edital, votacao } = dados.elements;
+  const { fimMandato, edital, votacao, prazoEditalDias, prazoSindicatoDias, dataComunicado } = dados.elements;
   const aviso = $('prazos-mandato');
   aviso.hidden = !fimMandato.value || !fimMandato.validity.valid;
   if (aviso.hidden) {
@@ -107,14 +110,23 @@ function mostrarPrazosMandato() {
   }
 
   const limite = dias => new Date(fimMandato.valueAsNumber - dias * 86_400_000).toISOString().slice(0, 10);
-  const prazoEdital = limite(60);
+  const diasEdital = antecedenciaEdital(prazoEditalDias);
+  const prazoEdital = limite(diasEdital);
   const prazoVotacao = limite(30);
   const exibirData = iso => iso.split('-').reverse().join('/');
   const alertas = [];
-  if (edital.value && edital.value > prazoEdital) alertas.push('O edital informado está fora do prazo.');
+  if (edital.value && edital.value > limite(60)) alertas.push('O edital informado está fora do prazo mínimo da NR-05.');
+  else if (edital.value && edital.value > prazoEdital) alertas.push('O edital informado está fora do prazo cadastrado.');
   if (votacao.value && votacao.value > prazoVotacao) alertas.push('A votação informada está fora do prazo.');
+  const comunicado = [];
+  if (prazoSindicatoDias.value && prazoSindicatoDias.validity.valid) {
+    const prazo = limite(prazoSindicatoDias.valueAsNumber);
+    comunicado.push(`Comunicado ao sindicato até ${exibirData(prazo)} (prazo cadastrado).`);
+    if (dataComunicado.value && dataComunicado.value > prazo) alertas.push('A data do comunicado ultrapassa o prazo cadastrado.');
+  }
   aviso.textContent = [
-    `Prazos da NR-05 · Edital até ${exibirData(prazoEdital)} · Votação até ${exibirData(prazoVotacao)}.`,
+    `Edital até ${exibirData(prazoEdital)} (${diasEdital} dias) · Votação até ${exibirData(prazoVotacao)}.`,
+    ...comunicado,
     ...alertas
   ].join(' ');
 }
@@ -122,7 +134,7 @@ function mostrarPrazosMandato() {
 dados.elements.fimMandato.addEventListener('change', preencherCronograma);
 $('sugerir-cronograma').onclick = preencherCronograma;
 
-for (const nome of ['fimMandato', 'edital', 'votacao']) {
+for (const nome of ['fimMandato', 'edital', 'votacao', 'prazoEditalDias', 'prazoSindicatoDias', 'dataComunicado']) {
   dados.elements[nome].addEventListener('input', mostrarPrazosMandato);
 }
 

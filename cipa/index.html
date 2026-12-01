@@ -37,6 +37,7 @@
           <label>Fim do mandato atual <input name="fimMandato" type="date" min="1900-01-01" max="2199-12-31" aria-describedby="ajuda-mandato"><small id="ajuda-mandato">Deixe em branco na primeira implantação.</small></label>
           <label>Vagas de titulares dos empregados <input name="vagasTitulares" type="number" min="1" max="999"></label>
           <label>Vagas de suplentes dos empregados <input name="vagasSuplentes" type="number" min="0" max="999"></label>
+          <label>Antecedência do edital (dias corridos) <input name="prazoEditalDias" type="number" min="60" max="999" value="60" placeholder="60"></label>
           <label>Divulgação do edital <input name="edital" type="date"></label>
           <label>Início das inscrições <input name="inicio" type="date"></label>
           <label>Fim das inscrições <input name="fim" type="date"></label>
@@ -45,7 +46,9 @@
           <label>Horário da votação <input name="horario" maxlength="80" placeholder="Ex.: 8h às 16h"></label>
           <label>Local da votação <input name="local" maxlength="250"></label>
           <label>Data da posse <input name="posse" type="date"></label>
-          <label>Sindicato (para o comunicado) <input name="sindicato" maxlength="160"></label>
+          <h3 class="dados-sindicato">Comunicado ao sindicato</h3>
+          <label>Nome do sindicato <input name="sindicato" maxlength="160"></label>
+          <label>Antecedência do comunicado (dias corridos) <input name="prazoSindicatoDias" type="number" min="1" max="999"><small>Opcional. Contada a partir do fim do mandato.</small></label>
           <label>Cidade/UF da emissão <input name="cidadeComunicado" maxlength="120"></label>
           <label>Data do comunicado ao sindicato <input name="dataComunicado" type="date"></label>
           <label>Encerramento da divulgação do edital <input name="fimDivulgacaoEdital" type="date"></label>
