@@ -1,0 +1,121 @@
+const data = valor => valor ? valor.split('-').reverse().join('/') : '';
+const candidatoCompleto = candidato => [
+  candidato.nome, candidato.cargo, candidato.apelido && 'Apelido: ' + candidato.apelido
+].filter(Boolean).join(' · ');
+
+export function prepararDocumento(papel, modelo, processo, candidatos) {
+  const titulo = {
+    edital: 'Edital de convocação para eleição da CIPA',
+    sindicato: 'Comunicação de início do processo eleitoral',
+    inscricao: 'Ficha de inscrição de candidato',
+    cartaz: 'Candidatos à eleição da CIPA',
+    cedula: 'Cédula de votação',
+    apuracao: 'Ata de apuração da eleição da CIPA',
+    posse: 'Ata de posse da CIPA'
+  };
+  const { empresa, unidade, ano, edital, inicio, fim, inscricaoLocal, votacao,
+    horario, local, sindicato, apuracao, posse, composicao } = processo;
+
+  function exigir(condicao, orientacao) {
+    if (!condicao) throw new Error(orientacao);
+  }
+
+  function elemento(tag, texto, pai = papel) {
+    const no = document.createElement(tag);
+    no.textContent = texto;
+    pai.append(no);
+    return no;
+  }
+
+  function lista(linhas, pai = papel, tag = 'ul') {
+    const itens = elemento(tag, '', pai);
+    for (const linha of linhas) elemento('li', linha, itens);
+  }
+
+  const identificacao = [empresa.nome, unidade, 'Gestão ' + ano].filter(Boolean).join(' · ');
+  const localData = [data(votacao), horario, local].filter(Boolean).join(' · ');
+  const periodo = data(inicio) + ' a ' + data(fim);
+  const assinatura = '\n\n________________________________________';
+
+  if (modelo === 'edital' || modelo === 'sindicato') {
+    exigir(edital && inicio && fim && inscricaoLocal && votacao && horario && local,
+      'Salve a divulgação do edital, as informações de inscrição e as informações da votação.');
+  }
+  if (modelo === 'sindicato') exigir(sindicato, 'Informe o sindicato nos dados da eleição.');
+  if (modelo === 'cartaz' || modelo === 'cedula') exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
+  if (modelo === 'apuracao') exigir(apuracao && votacao, 'Salve a data da votação e a apuração antes de gerar a ata.');
+  if (modelo === 'posse') exigir(posse && composicao, 'Salve a data da posse e a composição antes de gerar a ata.');
+
+  papel.replaceChildren();
+  const cabecalho = elemento('header', '');
+  for (const [imagem, alt] of [[processo.logoEmpresa, empresa.nome], [processo.logoApoio, 'Apoio em SST']]) {
+    if (!imagem) continue;
+    const logo = elemento('img', '', cabecalho);
+    logo.src = imagem;
+    logo.alt = alt;
+  }
+
+  if (modelo === 'cedula') {
+    for (let numero = 0; numero < 2; numero++) {
+      const cedula = elemento('section', '');
+      cedula.className = 'cedula';
+      elemento('h2', titulo[modelo], cedula);
+      elemento('p', identificacao, cedula);
+      elemento('p', 'Marque apenas um candidato.', cedula);
+      lista(candidatos.map(item => '□  ' + candidatoCompleto(item)), cedula);
+    }
+    return;
+  }
+
+  elemento('h2', titulo[modelo]);
+  elemento('p', identificacao);
+  if (modelo === 'edital') {
+    elemento('p', 'A organização convoca os empregados deste estabelecimento para a eleição dos seus representantes na Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA).');
+    elemento('p', 'Inscrições individuais: ' + periodo + '\nLocal ou canal de inscrição: ' + inscricaoLocal +
+      '\nVotação secreta: ' + localData + '\nDivulgação do edital: ' + data(edital));
+    elemento('p', assinatura + '\nResponsável pela convocação');
+  }
+  if (modelo === 'sindicato') {
+    elemento('p', 'Ao sindicato ' + sindicato + ',');
+    elemento('p', 'Comunicamos o início do processo eleitoral para escolha dos representantes dos empregados na CIPA deste estabelecimento.');
+    elemento('p', 'Edital previsto para: ' + data(edital) + '\nInscrições: ' + periodo + '\nVotação prevista: ' + localData);
+    elemento('p', 'Data da comunicação: ____/____/________' + assinatura + '\nRepresentante da organização');
+    elemento('p', 'Registro da confirmação de entrega: _______________________________________');
+  }
+  if (modelo === 'inscricao') {
+    elemento('p', 'Nome: _____________________________________________________________\n\nCargo: _________________________ Setor: ___________________________\n\nApelido (opcional): __________________________________________________');
+    elemento('p', 'Solicito minha inscrição como candidato(a) à representação dos empregados na CIPA.');
+    elemento('p', 'Data: ____/____/________' + assinatura + '\nAssinatura do(a) candidato(a)');
+    elemento('h3', 'Comprovante de inscrição');
+    elemento('p', identificacao + '\nNome: ____________________________________ Data: ____/____/________' +
+      assinatura + '\nResponsável pelo recebimento');
+  }
+  if (modelo === 'cartaz') {
+    if (localData) elemento('p', 'Votação · ' + localData);
+    lista(candidatos.map(candidatoCompleto), papel, 'ol');
+  }
+  if (modelo === 'apuracao') {
+    elemento('p', 'Início da votação: ' + data(votacao) + '\nApuração realizada em: ____/____/________ às ______\n' +
+      'Encerramento no ' + apuracao.dia + 'º dia de votação\nEleitores aptos: ' + apuracao.aptos +
+      '\nTotal de votos: ' + apuracao.total + '\nBrancos: ' + apuracao.brancos + ' · Nulos: ' + apuracao.nulos);
+    elemento('h3', 'Votos por candidato');
+    lista([...candidatos].sort((a, b) => apuracao.votos[b.id] - apuracao.votos[a.id])
+      .map(item => item.nome + ' · ' + apuracao.votos[item.id]), papel, 'ol');
+    if (apuracao.observacoes) elemento('p', apuracao.observacoes);
+    if (composicao) {
+      elemento('h3', 'Representantes dos empregados');
+      elemento('p', composicao.empregados);
+    }
+    elemento('p', assinatura + '\nRepresentante da organização' + assinatura + '\nRepresentante dos empregados');
+  }
+  if (modelo === 'posse') {
+    elemento('p', 'Em ' + data(posse) + ', tomaram posse os membros da Comissão Interna de Prevenção de Acidentes e de Assédio deste estabelecimento.');
+    elemento('h3', 'Representantes dos empregados');
+    elemento('p', composicao.empregados);
+    elemento('h3', 'Representantes do empregador');
+    elemento('p', composicao.empregador);
+    elemento('h3', 'Assinaturas');
+    const membros = [composicao.empregados, composicao.empregador].flatMap(grupo => grupo.split('\n')).filter(linha => linha.trim());
+    for (const membro of membros) elemento('p', assinatura + '\n' + membro.trim());
+  }
+}

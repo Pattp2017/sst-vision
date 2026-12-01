@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIPA | SST Vision</title>
+  <link rel="stylesheet" href="../css/navigation-layout.css">
+  <link rel="stylesheet" href="cipa.css">
+  <script src="../js/navigation.js" defer></script>
+  <script src="../treinamento/supabase-config.js" defer></script>
+  <script src="cipa.js" type="module"></script>
+</head>
+<body>
+<main id="cipa" class="sst-shared-workspace">
+  <header><h1>Eleição da CIPA</h1><p>Os processos ficam salvos neste navegador.</p></header>
+  <section aria-label="Processos">
+    <div class="toolbar">
+      <label>Processo eleitoral <select id="processos"><option value="">Selecione um processo</option></select></label>
+      <button id="novo" type="button">Nova eleição</button>
+    </div>
+    <p id="aviso" role="status"></p>
+  </section>
+  <div id="editor" hidden>
+    <section>
+      <h2>Dados e cronograma</h2>
+      <form id="buscar">
+        <label>Buscar no cadastro de empresas <input name="nome" required minlength="2" placeholder="Digite parte do nome"></label>
+        <button>Buscar empresa</button>
+      </form>
+      <label id="resultado" hidden>Resultados da busca <select id="empresas"></select></label>
+      <form id="dados">
+        <div class="grid">
+          <label>Empresa selecionada <input id="empresa" readonly></label>
+          <label>Estabelecimento / unidade <input name="unidade" maxlength="160"></label>
+          <label>Ano da gestão <input name="ano" type="number" min="2000" max="2199" required></label>
+          <label>Divulgação do edital <input name="edital" type="date"></label>
+          <label>Início das inscrições <input name="inicio" type="date"></label>
+          <label>Fim das inscrições <input name="fim" type="date"></label>
+          <label>Local ou canal de inscrição <input name="inscricaoLocal" maxlength="250"></label>
+          <label>Data da votação <input name="votacao" type="date"></label>
+          <label>Horário da votação <input name="horario" maxlength="80" placeholder="Ex.: 8h às 16h"></label>
+          <label>Local da votação <input name="local" maxlength="250"></label>
+          <label>Data da posse <input name="posse" type="date"></label>
+          <label>Sindicato (para o comunicado) <input name="sindicato" maxlength="160"></label>
+          <label>Logo da empresa <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label>Logo de apoio (opcional) <input id="logoApoio" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        </div>
+        <button>Salvar dados</button>
+        <button type="button" id="limpar-logos" class="secondary">Remover logos</button>
+      </form>
+    </section>
+    <section id="candidaturas" hidden>
+      <h2>Candidatos</h2>
+      <form id="candidato">
+        <div class="grid">
+          <label>Nome <input name="nome" required maxlength="160"></label>
+          <label>Cargo <input name="cargo" required maxlength="120"></label>
+          <label>Apelido (opcional) <input name="apelido" maxlength="80"></label>
+        </div>
+        <button id="salvar-candidato">Adicionar candidato</button>
+        <button id="cancelar-edicao" class="secondary" type="button" hidden>Cancelar edição</button>
+      </form>
+      <ul id="candidatos"></ul>
+    </section>
+    <section id="documentos" hidden>
+      <h2>Documentos para impressão</h2>
+      <p>Confira os dados antes de imprimir ou salvar em PDF.</p>
+      <div id="modelos" class="toolbar">
+        <button data-modelo="edital">Edital</button>
+        <button data-modelo="sindicato">Comunicado ao sindicato</button>
+        <button data-modelo="inscricao">Ficha de inscrição</button>
+        <button data-modelo="cartaz">Cartaz de candidatos</button>
+        <button data-modelo="cedula">Cédulas</button>
+        <button data-modelo="apuracao">Ata de apuração</button>
+        <button data-modelo="posse">Ata de posse</button>
+      </div>
+    </section>
+    <section id="resultados" hidden>
+      <h2>Apuração e posse</h2>
+      <form id="apuracao">
+        <div class="grid">
+          <label>Eleitores aptos <input name="aptos" type="number" min="1" max="1000000" required></label>
+          <label>Dia em que a votação foi encerrada <select name="dia"><option value="1">Primeiro dia</option><option value="2">Segundo dia</option><option value="3">Terceiro dia</option></select></label>
+          <label>Votos em branco <input name="brancos" type="number" min="0" max="1000000" required></label>
+          <label>Votos nulos <input name="nulos" type="number" min="0" max="1000000" required></label>
+        </div>
+        <div id="votos"></div>
+        <label>Observações da apuração <textarea name="observacoes" maxlength="2000"></textarea></label>
+        <button>Salvar apuração</button>
+      </form>
+      <form id="composicao">
+        <label>Representantes dos empregados (nome e função na comissão) <textarea name="empregados" maxlength="4000" required></textarea></label>
+        <label>Representantes do empregador (nome e função na comissão) <textarea name="empregador" maxlength="4000" required></textarea></label>
+        <button>Salvar composição</button>
+      </form>
+    </section>
+  </div>
+</main>
+<dialog id="previsao">
+  <div class="toolbar"><button id="imprimir">Imprimir / salvar em PDF</button><form method="dialog"><button class="secondary">Fechar</button></form></div>
+  <article id="papel"></article>
+</dialog>
+</body>
+</html>

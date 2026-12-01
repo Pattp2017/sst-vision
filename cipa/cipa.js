@@ -1,0 +1,289 @@
+import { prepararDocumento } from './documentos.js';
+
+const $ = id => document.getElementById(id);
+const campos = form => Object.fromEntries(new FormData(form).entries().map(([nome, valor]) => [nome, valor.trim()]));
+const dados = $('dados');
+const inscricao = $('candidato');
+const apuracao = $('apuracao');
+const composicao = $('composicao');
+const prefixo = 'sst-vision:cipa:';
+let processo;
+let versao;
+let empresa;
+let empresas = [];
+let candidatoId;
+
+function avisar(texto) {
+  $('aviso').textContent = texto;
+}
+
+function executar(elemento, tarefa) {
+  elemento.addEventListener('submit', async evento => {
+    evento.preventDefault();
+    const botao = evento.submitter;
+    if (botao) botao.disabled = true;
+    try {
+      await tarefa();
+    } catch (erro) {
+      avisar(erro.message);
+    } finally {
+      if (botao) botao.disabled = false;
+    }
+  });
+}
+
+function listar() {
+  const opcoes = [new Option('Selecione um processo', '')];
+  const registros = Object.keys(localStorage).filter(chave => chave.startsWith(prefixo))
+    .map(chave => JSON.parse(localStorage.getItem(chave)))
+    .sort((a, b) => b.ano - a.ano || a.empresa.nome.localeCompare(b.empresa.nome, 'pt-BR'));
+  for (const item of registros) {
+    opcoes.push(new Option([item.empresa.nome, item.unidade, item.ano].filter(Boolean).join(' · '), item.id));
+  }
+  $('processos').replaceChildren(...opcoes);
+  $('processos').value = versao ? processo.id : '';
+}
+
+function abrir(id) {
+  versao = id ? localStorage.getItem(prefixo + id) : null;
+  processo = versao ? JSON.parse(versao) : { id: crypto.randomUUID(), candidatos: [] };
+  empresa = processo.empresa;
+  empresas = [];
+  $('resultado').hidden = true;
+  $('buscar').reset();
+  $('buscar').hidden = Boolean(versao);
+  dados.reset();
+  preencher(dados, processo);
+  $('empresa').value = empresa?.nome ?? '';
+  $('editor').hidden = false;
+  cancelarEdicao();
+  renderizar();
+  avisar('');
+}
+
+function salvar(alteracoes, mensagem) {
+  const chave = prefixo + processo.id;
+  if (localStorage.getItem(chave) !== versao) {
+    throw new Error('O processo foi alterado em outra aba. Selecione-o novamente antes de salvar.');
+  }
+  const atualizado = { ...processo, ...alteracoes };
+  const serializado = JSON.stringify(atualizado);
+  try {
+    localStorage.setItem(chave, serializado);
+  } catch {
+    throw new Error('O navegador não conseguiu salvar. Verifique o espaço disponível ou use logos menores.');
+  }
+  processo = atualizado;
+  versao = serializado;
+  listar();
+  avisar(mensagem);
+}
+
+function preencher(form, valores = {}) {
+  for (const campo of form.elements) {
+    if (campo.name && Object.hasOwn(valores, campo.name)) campo.value = valores[campo.name];
+  }
+}
+
+function candidatosOrdenados() {
+  return [...processo.candidatos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+function cancelarEdicao() {
+  candidatoId = null;
+  inscricao.reset();
+  $('salvar-candidato').textContent = 'Adicionar candidato';
+  $('cancelar-edicao').hidden = true;
+}
+
+function renderizar() {
+  for (const id of ['candidaturas', 'documentos', 'resultados']) $(id).hidden = !versao;
+  if (!versao) return;
+  const itens = [];
+  const votos = [];
+  apuracao.reset();
+  composicao.reset();
+  preencher(apuracao, processo.apuracao);
+  preencher(composicao, processo.composicao);
+
+  for (const candidato of candidatosOrdenados()) {
+    const item = document.createElement('li');
+    item.textContent = [candidato.nome, candidato.cargo, candidato.apelido].filter(Boolean).join(' · ');
+    const editar = document.createElement('button');
+    editar.type = 'button';
+    editar.className = 'secondary';
+    editar.textContent = 'Editar';
+    editar.setAttribute('aria-label', 'Editar ' + candidato.nome);
+    editar.onclick = () => {
+      candidatoId = candidato.id;
+      preencher(inscricao, candidato);
+      $('salvar-candidato').textContent = 'Salvar candidato';
+      $('cancelar-edicao').hidden = false;
+      inscricao.elements.nome.focus();
+    };
+    const remover = document.createElement('button');
+    remover.type = 'button';
+    remover.className = 'secondary';
+    remover.textContent = 'Remover';
+    remover.setAttribute('aria-label', 'Remover ' + candidato.nome);
+    remover.onclick = () => {
+      if (!confirm('Remover ' + candidato.nome + ' da lista de candidatos?')) return;
+      try {
+        alterarCandidatos(processo.candidatos.filter(item => item.id !== candidato.id), true);
+      } catch (erro) {
+        avisar(erro.message);
+      }
+    };
+    item.append(editar, remover);
+    itens.push(item);
+
+    const label = document.createElement('label');
+    label.textContent = 'Votos · ' + candidato.nome;
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'number', name: candidato.id, min: '0', max: '1000000', required: true });
+    input.value = processo.apuracao?.votos[candidato.id] ?? '';
+    label.append(input);
+    votos.push(label);
+  }
+  $('candidatos').replaceChildren(...itens);
+  $('votos').replaceChildren(...votos);
+}
+
+function alterarCandidatos(candidatos, mudouLista) {
+  if (mudouLista && (processo.apuracao || processo.composicao) &&
+      !confirm('A alteração da lista limpa a apuração e a composição salvas. Continuar?')) return;
+  const alteracoes = mudouLista ? { candidatos, apuracao: null, composicao: null } : { candidatos };
+  salvar(alteracoes, 'Lista de candidatos salva.');
+  cancelarEdicao();
+  renderizar();
+}
+
+function lerLogo(input, anterior) {
+  const arquivo = input.files[0];
+  if (!arquivo) return Promise.resolve(anterior ?? null);
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(arquivo.type) || arquivo.size > 500_000) {
+    throw new Error('Use PNG, JPEG ou WebP com até 500 KB por logo.');
+  }
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(leitor.result);
+    leitor.onerror = () => reject(new Error('Falha ao ler o logo.'));
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+$('novo').onclick = () => { abrir(); $('processos').value = ''; $('buscar').elements.nome.focus(); };
+$('processos').onchange = evento => {
+  if (evento.target.value) abrir(evento.target.value);
+  else $('editor').hidden = true;
+};
+$('cancelar-edicao').onclick = cancelarEdicao;
+
+executar($('buscar'), async () => {
+  const ativo = processo;
+  $('resultado').hidden = true;
+  const nome = campos($('buscar')).nome.replace(/[%_*]/g, '').trim();
+  if (nome.length < 2) throw new Error('Informe pelo menos duas letras do nome da empresa.');
+  const { url, anonKey } = window.SUPABASE_CONFIG;
+  const filtro = new URLSearchParams({
+    select: 'id,nome,numero_documento,tipo_documento',
+    nome: 'ilike.*' + nome + '*',
+    order: 'nome',
+    limit: '50'
+  });
+  const resposta = await fetch(url + '/rest/v1/empresas?' + filtro, { headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey } });
+  if (processo !== ativo) return;
+  if (!resposta.ok) throw new Error('Falha ao consultar o cadastro de empresas. Tente novamente.');
+  empresas = await resposta.json();
+  if (processo !== ativo) return;
+  $('empresas').replaceChildren(new Option('Selecione a empresa', ''), ...empresas.map(item =>
+    new Option([item.nome, item.tipo_documento, item.numero_documento].filter(Boolean).join(' · '), item.id)));
+  $('resultado').hidden = !empresas.length;
+  if (empresas.length) $('empresas').focus();
+  avisar(empresas.length === 50 ? 'Mostrando os primeiros 50 resultados. Refine a busca se necessário.'
+    : empresas.length ? 'Selecione a empresa nos resultados.' : 'Nenhuma empresa encontrada.');
+});
+
+$('empresas').onchange = evento => {
+  const encontrada = empresas.find(item => String(item.id) === evento.target.value);
+  if (!encontrada) return;
+  empresa = encontrada;
+  $('empresa').value = empresa.nome;
+};
+
+executar(dados, async () => {
+  if (!empresa) throw new Error('Selecione a empresa no cadastro.');
+  const valores = campos(dados);
+  const datas = [valores.edital, valores.inicio, valores.fim, valores.votacao, valores.posse].filter(Boolean);
+  if (datas.some((data, indice) => indice && data < datas[indice - 1]) ||
+      (valores.fim && valores.fim === valores.votacao)) {
+    throw new Error('Confira a ordem do cronograma. Encerre as inscrições antes da votação.');
+  }
+  const ativo = processo;
+  const empresaSelecionada = empresa;
+  const [logoEmpresa, logoApoio] = await Promise.all([
+    lerLogo($('logoEmpresa'), processo.logoEmpresa), lerLogo($('logoApoio'), processo.logoApoio)
+  ]);
+  if (processo !== ativo || empresa !== empresaSelecionada) return;
+  const primeiraGravacao = !versao;
+  salvar({ ...valores, empresa, logoEmpresa, logoApoio }, 'Dados da eleição salvos.');
+  $('buscar').hidden = true;
+  $('resultado').hidden = true;
+  if (primeiraGravacao) renderizar();
+  $('logoEmpresa').value = '';
+  $('logoApoio').value = '';
+});
+
+$('limpar-logos').onclick = () => {
+  try {
+    $('logoEmpresa').value = '';
+    $('logoApoio').value = '';
+    if (versao) salvar({ logoEmpresa: null, logoApoio: null }, 'Logos removidos.');
+  } catch (erro) {
+    avisar(erro.message);
+  }
+};
+
+executar(inscricao, () => {
+  const candidato = campos(inscricao);
+  if (!candidato.nome || !candidato.cargo) throw new Error('Informe o nome e o cargo do candidato.');
+  const id = candidatoId ?? crypto.randomUUID();
+  const anterior = processo.candidatos.find(item => item.id === id);
+  const candidatos = [...processo.candidatos.filter(item => item.id !== id), { ...candidato, id }];
+  alterarCandidatos(candidatos, !anterior || anterior.nome !== candidato.nome);
+});
+
+executar(apuracao, () => {
+  if (!processo.candidatos.length) throw new Error('Cadastre os candidatos antes da apuração.');
+  const valores = campos(apuracao);
+  const votos = Object.fromEntries(processo.candidatos.map(({ id }) => [id, Number(valores[id])]));
+  const { aptos, brancos, nulos, dia } = Object.fromEntries(
+    ['aptos', 'brancos', 'nulos', 'dia'].map(campo => [campo, Number(valores[campo])])
+  );
+  const total = Object.values(votos).reduce((soma, valor) => soma + valor, brancos + nulos);
+  if (total > aptos) throw new Error('O total de votos supera o número de eleitores aptos.');
+  if ((dia === 1 && total * 2 < aptos) || (dia === 2 && total * 3 < aptos)) {
+    throw new Error('A participação exige prorrogação da votação. Registre a apuração após o encerramento.');
+  }
+  salvar({ apuracao: { aptos, brancos, nulos, dia, total, votos, observacoes: valores.observacoes } }, 'Apuração salva.');
+});
+
+executar(composicao, () => {
+  if (!processo.apuracao) throw new Error('Salve a apuração antes de registrar a composição.');
+  const valores = campos(composicao);
+  if (!valores.empregados || !valores.empregador) throw new Error('Preencha os dois grupos de representantes.');
+  salvar({ composicao: valores }, 'Composição salva.');
+});
+
+$('modelos').onclick = evento => {
+  const modelo = evento.target.closest('[data-modelo]')?.dataset.modelo;
+  if (!modelo) return;
+  try {
+    prepararDocumento($('papel'), modelo, processo, candidatosOrdenados());
+    $('previsao').showModal();
+  } catch (erro) {
+    avisar(erro.message);
+  }
+};
+$('imprimir').onclick = () => window.print();
+listar();
