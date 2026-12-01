@@ -181,6 +181,10 @@ function cancelarEdicao() {
   $('cancelar-edicao').hidden = true;
 }
 
+function inscritoPorLink(candidato) {
+  return candidato.origem === 'link' || Object.hasOwn(candidato, 'setor');
+}
+
 function renderizar() {
   for (const id of ['candidaturas', 'documentos', 'resultados']) $(id).hidden = !versao;
   if (!versao) return;
@@ -194,32 +198,36 @@ function renderizar() {
   for (const candidato of candidatosOrdenados()) {
     const item = document.createElement('li');
     item.textContent = [candidato.nome, candidato.cargo, candidato.apelido].filter(Boolean).join(' · ');
-    const editar = document.createElement('button');
-    editar.type = 'button';
-    editar.className = 'secondary';
-    editar.textContent = 'Editar';
-    editar.setAttribute('aria-label', 'Editar ' + candidato.nome);
-    editar.onclick = () => {
-      candidatoId = candidato.id;
-      preencher(inscricao, candidato);
-      $('salvar-candidato').textContent = 'Salvar candidato';
-      $('cancelar-edicao').hidden = false;
-      inscricao.elements.nome.focus();
-    };
-    const remover = document.createElement('button');
-    remover.type = 'button';
-    remover.className = 'secondary';
-    remover.textContent = 'Remover';
-    remover.setAttribute('aria-label', 'Remover ' + candidato.nome);
-    remover.onclick = () => {
-      if (!confirm('Remover ' + candidato.nome + ' da lista de candidatos?')) return;
-      try {
-        alterarCandidatos(processo.candidatos.filter(item => item.id !== candidato.id), true);
-      } catch (erro) {
-        avisar(erro.message);
-      }
-    };
-    item.append(editar, remover);
+    if (inscritoPorLink(candidato)) {
+      item.append(' · Inscrição por link');
+    } else {
+      const editar = document.createElement('button');
+      editar.type = 'button';
+      editar.className = 'secondary';
+      editar.textContent = 'Editar';
+      editar.setAttribute('aria-label', 'Editar ' + candidato.nome);
+      editar.onclick = () => {
+        candidatoId = candidato.id;
+        preencher(inscricao, candidato);
+        $('salvar-candidato').textContent = 'Salvar candidato';
+        $('cancelar-edicao').hidden = false;
+        inscricao.elements.nome.focus();
+      };
+      const remover = document.createElement('button');
+      remover.type = 'button';
+      remover.className = 'secondary';
+      remover.textContent = 'Excluir';
+      remover.setAttribute('aria-label', 'Excluir ' + candidato.nome);
+      remover.onclick = () => {
+        if (!confirm('Excluir ' + candidato.nome + ' da lista de candidatos?')) return;
+        try {
+          alterarCandidatos(processo.candidatos.filter(item => item.id !== candidato.id), true);
+        } catch (erro) {
+          avisar(erro.message);
+        }
+      };
+      item.append(editar, remover);
+    }
     itens.push(item);
 
     const label = document.createElement('label');
@@ -338,7 +346,8 @@ executar(inscricao, () => {
   if (!candidato.nome || !candidato.cargo) throw new Error('Informe o nome e o cargo do candidato.');
   const id = candidatoId ?? crypto.randomUUID();
   const anterior = processo.candidatos.find(item => item.id === id);
-  const candidatos = [...processo.candidatos.filter(item => item.id !== id), { ...candidato, id }];
+  if (anterior && inscritoPorLink(anterior)) throw new Error('A inscrição recebida por link não pode ser editada.');
+  const candidatos = [...processo.candidatos.filter(item => item.id !== id), { ...candidato, id, origem: 'manual' }];
   alterarCandidatos(candidatos, !anterior || anterior.nome !== candidato.nome);
 });
 
@@ -382,7 +391,7 @@ const online = criarGestaoInscricoes({
     if (processo.candidatos.some(item => item.nome.localeCompare(nome, 'pt-BR', { sensitivity: 'base' }) === 0)) {
       throw new Error('Já existe um candidato com este nome. Confira a inscrição antes de incluir.');
     }
-    alterarCandidatos([...processo.candidatos, { id: protocolo, nome, cargo, setor, apelido: apelido ?? '' }], true);
+    alterarCandidatos([...processo.candidatos, { id: protocolo, nome, cargo, setor, apelido: apelido ?? '', origem: 'link' }], true);
     return processo.candidatos.some(item => item.id === protocolo);
   },
   importada: protocolo => processo?.candidatos.some(item => item.id === protocolo)
