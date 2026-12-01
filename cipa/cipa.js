@@ -166,6 +166,7 @@ function salvar(alteracoes, mensagem) {
 }
 
 function preencher(form, valores = {}) {
+  if (valores == null) return;
   for (const campo of form.elements) {
     if (campo.name && Object.hasOwn(valores, campo.name)) campo.value = valores[campo.name];
   }
