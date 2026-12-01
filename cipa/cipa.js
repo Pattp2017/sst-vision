@@ -214,21 +214,27 @@ function renderizar() {
         $('cancelar-edicao').hidden = false;
         inscricao.elements.nome.focus();
       };
-      const remover = document.createElement('button');
-      remover.type = 'button';
-      remover.className = 'secondary';
-      remover.textContent = 'Excluir';
-      remover.setAttribute('aria-label', 'Excluir ' + candidato.nome);
-      remover.onclick = () => {
-        if (!confirm('Excluir ' + candidato.nome + ' da lista de candidatos?')) return;
-        try {
-          alterarCandidatos(processo.candidatos.filter(item => item.id !== candidato.id), true);
-        } catch (erro) {
-          avisar(erro.message);
-        }
-      };
-      item.append(editar, remover);
+      item.append(editar);
     }
+
+    const excluir = document.createElement('button');
+    excluir.type = 'button';
+    excluir.className = 'secondary';
+    excluir.textContent = 'Excluir';
+    excluir.setAttribute('aria-label', 'Excluir ' + candidato.nome);
+    excluir.onclick = () => {
+      const porLink = inscritoPorLink(candidato);
+      const mensagem = 'Excluir ' + candidato.nome + ' da lista de candidatos?' +
+        (porLink ? ' A inscrição original continuará no histórico de inscrições por link.' : '');
+      if (!confirm(mensagem)) return;
+      try {
+        alterarCandidatos(processo.candidatos.filter(item => item.id !== candidato.id), true);
+        if (porLink && !processo.candidatos.some(item => item.id === candidato.id)) online.abrir(processo);
+      } catch (erro) {
+        avisar(erro.message);
+      }
+    };
+    item.append(excluir);
     itens.push(item);
 
     const label = document.createElement('label');
