@@ -49,10 +49,10 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   if (modelo === 'posse') exigir(posse && composicao, 'Salve a data da posse e a composição antes de gerar a ata.');
 
   papel.replaceChildren();
-  function logos(pai) {
-    if (!processo.logoEmpresa && !processo.logoApoio) return;
+  function logos(pai, logoApoio = processo.logoApoio) {
+    if (!processo.logoEmpresa && !logoApoio) return;
     const cabecalho = elemento('header', '', pai);
-    for (const [imagem, alt] of [[processo.logoEmpresa, empresa.nome], [processo.logoApoio, 'Apoio em SST']]) {
+    for (const [imagem, alt] of [[processo.logoEmpresa, empresa.nome], [logoApoio, 'Apoio em SST']]) {
       if (!imagem) continue;
       const logo = elemento('img', '', cabecalho);
       logo.src = imagem;
@@ -64,15 +64,24 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     for (let numero = 0; numero < 2; numero++) {
       const cedula = elemento('section', '');
       cedula.className = 'cedula';
-      logos(cedula);
-      elemento('h2', titulo[modelo], cedula);
-      elemento('p', identificacao, cedula);
+      logos(cedula, null);
+      const cabecalho = elemento('div', '', cedula);
+      cabecalho.className = 'cedula-cabecalho';
+      elemento('h2', titulo[modelo], cabecalho);
+      elemento('p', identificacao, cabecalho);
       elemento('p', 'Marque apenas um candidato.', cedula);
       const opcoes = elemento('ul', '', cedula);
       for (const candidato of candidatos) {
         const opcao = elemento('li', '', opcoes);
         elemento('span', '', opcao).className = 'quadrado-voto';
         elemento('span', candidatoCompleto(candidato), opcao);
+      }
+      if (processo.logoApoio) {
+        const rodape = elemento('footer', '', cedula);
+        rodape.className = 'cedula-rodape';
+        const logo = elemento('img', '', rodape);
+        logo.src = processo.logoApoio;
+        logo.alt = 'Apoio em SST';
       }
     }
     return;
