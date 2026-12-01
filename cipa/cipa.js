@@ -1,3 +1,4 @@
+import { criarGestaoInscricoes } from './inscricoes-admin.js';
 import { prepararDocumento } from './documentos.js';
 
 const $ = id => document.getElementById(id);
@@ -141,6 +142,7 @@ function abrir(id) {
   $('editor').hidden = false;
   cancelarEdicao();
   renderizar();
+  online.abrir(versao ? processo : null);
   avisar('');
 }
 
@@ -258,7 +260,10 @@ function lerLogo(input, anterior) {
 $('novo').onclick = () => { abrir(); $('processos').value = ''; $('buscar').elements.nome.focus(); };
 $('processos').onchange = evento => {
   if (evento.target.value) abrir(evento.target.value);
-  else $('editor').hidden = true;
+  else {
+    $('editor').hidden = true;
+    online.abrir(null);
+  }
 };
 $('cancelar-edicao').onclick = cancelarEdicao;
 
@@ -313,6 +318,7 @@ executar(dados, async () => {
   $('buscar').hidden = true;
   $('resultado').hidden = true;
   if (primeiraGravacao) renderizar();
+  online.abrir(processo);
   $('logoEmpresa').value = '';
   $('logoApoio').value = '';
 });
@@ -369,4 +375,17 @@ $('modelos').onclick = evento => {
   }
 };
 $('imprimir').onclick = () => window.print();
+const online = criarGestaoInscricoes({
+  importar(inscricaoOnline) {
+    const { protocolo, nome, cargo, setor, apelido } = inscricaoOnline;
+    if (processo.candidatos.some(item => item.id === protocolo)) return;
+    if (processo.candidatos.some(item => item.nome.localeCompare(nome, 'pt-BR', { sensitivity: 'base' }) === 0)) {
+      throw new Error('Já existe um candidato com este nome. Confira a inscrição antes de incluir.');
+    }
+    alterarCandidatos([...processo.candidatos, { id: protocolo, nome, cargo, setor, apelido: apelido ?? '' }], true);
+    return processo.candidatos.some(item => item.id === protocolo);
+  },
+  importada: protocolo => processo?.candidatos.some(item => item.id === protocolo)
+});
+
 listar();

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Inscrição na CIPA | SST Vision</title>
+  <link rel="stylesheet" href="cipa.css">
+  <script src="../treinamento/supabase-config.js" defer></script>
+  <script src="inscricao.js" type="module"></script>
+</head>
+<body>
+<main id="cipa">
+  <h1>Inscrição na CIPA</h1>
+  <section>
+    <h2 id="eleicao" hidden></h2>
+    <p id="estado" role="status">Carregando inscrição…</p>
+    <form id="inscricao" hidden>
+      <div class="grid">
+        <label>Nome completo <input name="nome" maxlength="160" autocomplete="name" required></label>
+        <label>Cargo <input name="cargo" maxlength="120" autocomplete="organization-title" required></label>
+        <label>Setor <input name="setor" maxlength="120" required></label>
+        <label>Apelido (opcional) <input name="apelido" maxlength="80" autocomplete="nickname"></label>
+      </div>
+      <p class="confirmacao"><label><span><input type="checkbox" required> Confirmo minha candidatura à CIPA deste estabelecimento.</span></label></p>
+      <button>Enviar inscrição</button>
+    </form>
+    <div id="recibo" hidden>
+      <h3>Comprovante de inscrição</h3>
+      <p id="comprovante"></p>
+      <button type="button" id="imprimir-inscricao">Imprimir / salvar em PDF</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

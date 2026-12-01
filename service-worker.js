@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `sst-vision:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v64`;
+const CACHE_NAME = `${CACHE_PREFIX}v65`;
 const ARQUIVOS_CACHE = [
   "./js/identidade-relatorios.js",
   "./treinamento/supabase-config.js",
@@ -23,6 +23,9 @@ const ARQUIVOS_CACHE = [
   "./cipa/cipa.css",
   "./cipa/cipa.js",
   "./cipa/documentos.js",
+  "./cipa/inscricoes-admin.js",
+  "./cipa/inscricao.html",
+  "./cipa/inscricao.js",
   "./css/navigation.css",
   "./css/navigation-layout.css",
   "./js/field-offline.js",

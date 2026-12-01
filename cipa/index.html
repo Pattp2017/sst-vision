@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="cipa.css">
   <script src="../js/navigation.js" defer></script>
   <script src="../treinamento/supabase-config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="cipa.js" type="module"></script>
 </head>
 <body>
@@ -51,6 +52,27 @@
         <button type="button" id="sugerir-cronograma" class="secondary">Preencher datas em branco</button>
         <button type="button" id="limpar-logos" class="secondary">Remover logos</button>
       </form>
+    </section>
+    <section id="inscricoes-online" hidden>
+      <h2>Inscrições por link</h2>
+      <form id="login-cipa" hidden>
+        <div class="grid">
+          <label>E-mail do responsável <input name="email" type="email" autocomplete="username" required></label>
+          <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+        </div>
+        <button>Entrar</button>
+      </form>
+      <div id="gestao-inscricoes" hidden>
+        <div class="toolbar">
+          <button type="button" id="ativar-inscricoes">Publicar link com as datas salvas</button>
+          <button type="button" id="desativar-inscricoes" class="secondary" hidden>Desativar link</button>
+          <button type="button" id="atualizar-inscricoes" class="secondary">Atualizar inscrições</button>
+        </div>
+        <label id="campo-link-cipa" hidden>Link de inscrição <input id="link-cipa" readonly></label>
+        <button type="button" id="copiar-link-cipa" class="secondary" hidden>Copiar link</button>
+        <ul id="inscricoes-recebidas"></ul>
+      </div>
+      <p id="status-inscricoes" role="status"></p>
     </section>
     <section id="candidaturas" hidden>
       <h2>Candidatos</h2>

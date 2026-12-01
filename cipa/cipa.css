@@ -42,3 +42,10 @@ dialog::backdrop {background:#17333788}
   dialog::backdrop {display:none}
   #papel {padding:0}
 }
+
+.confirmacao input {width:auto}
+#comprovante {white-space:pre-line;overflow-wrap:anywhere}
+@media print {
+  body > #cipa:has(#recibo:not([hidden])) {display:block!important}
+  #imprimir-inscricao {display:none}
+}
