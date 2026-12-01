@@ -49,3 +49,23 @@ dialog::backdrop {background:#17333788}
   body > #cipa:has(#recibo:not([hidden])) {display:block!important}
   #imprimir-inscricao {display:none}
 }
+
+#papel .cedula {border-color:#555;border-radius:0;color:#111;margin:0 0 10px;padding:14px}
+#papel .cedula header {margin-bottom:8px}
+#papel .cedula img {max-width:100px;max-height:36px}
+#papel .cedula h2 {font-size:1.1rem;margin-bottom:6px}
+#papel .cedula p {margin-bottom:6px}
+#papel .cedula ul {padding:0;margin:8px 0 0;list-style:none}
+#papel .cedula li {display:flex;align-items:flex-start;gap:8px;padding:4px 0;break-inside:avoid}
+.quadrado-voto {flex:none;width:13px;height:13px;border:1px solid #111;margin-top:.2em}
+.comprovante-destacavel {border-top:1px dashed #666;margin-top:24px;padding-top:15px;break-inside:avoid}
+.presenca-votacao {width:100%;border-collapse:collapse;white-space:normal}
+.presenca-votacao th,.presenca-votacao td {border:1px solid #555;padding:5px;text-align:left}
+.presenca-votacao th:first-child {width:8%}
+.presenca-votacao th:nth-child(2) {width:50%}
+.presenca-votacao td {height:8mm}
+.presenca-votacao tr {break-inside:avoid}
+@media print {
+  #papel {font-size:11pt;line-height:1.35}
+  #papel h2,#papel h3 {break-after:avoid}
+}

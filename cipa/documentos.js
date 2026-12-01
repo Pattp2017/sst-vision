@@ -10,6 +10,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     inscricao: 'Ficha de inscrição de candidato',
     cartaz: 'Candidatos à eleição da CIPA',
     cedula: 'Cédula de votação',
+    presenca: 'Lista de presença da votação',
     apuracao: 'Ata de apuração da eleição da CIPA',
     posse: 'Ata de posse da CIPA'
   };
@@ -43,30 +44,41 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   }
   if (modelo === 'sindicato') exigir(sindicato, 'Informe o sindicato nos dados da eleição.');
   if (modelo === 'cartaz' || modelo === 'cedula') exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
+  if (modelo === 'presenca') exigir(votacao && local, 'Salve a data e o local da votação.');
   if (modelo === 'apuracao') exigir(apuracao && votacao, 'Salve a data da votação e a apuração antes de gerar a ata.');
   if (modelo === 'posse') exigir(posse && composicao, 'Salve a data da posse e a composição antes de gerar a ata.');
 
   papel.replaceChildren();
-  const cabecalho = elemento('header', '');
-  for (const [imagem, alt] of [[processo.logoEmpresa, empresa.nome], [processo.logoApoio, 'Apoio em SST']]) {
-    if (!imagem) continue;
-    const logo = elemento('img', '', cabecalho);
-    logo.src = imagem;
-    logo.alt = alt;
+  function logos(pai) {
+    if (!processo.logoEmpresa && !processo.logoApoio) return;
+    const cabecalho = elemento('header', '', pai);
+    for (const [imagem, alt] of [[processo.logoEmpresa, empresa.nome], [processo.logoApoio, 'Apoio em SST']]) {
+      if (!imagem) continue;
+      const logo = elemento('img', '', cabecalho);
+      logo.src = imagem;
+      logo.alt = alt;
+    }
   }
 
   if (modelo === 'cedula') {
     for (let numero = 0; numero < 2; numero++) {
       const cedula = elemento('section', '');
       cedula.className = 'cedula';
+      logos(cedula);
       elemento('h2', titulo[modelo], cedula);
       elemento('p', identificacao, cedula);
       elemento('p', 'Marque apenas um candidato.', cedula);
-      lista(candidatos.map(item => '□  ' + candidatoCompleto(item)), cedula);
+      const opcoes = elemento('ul', '', cedula);
+      for (const candidato of candidatos) {
+        const opcao = elemento('li', '', opcoes);
+        elemento('span', '', opcao).className = 'quadrado-voto';
+        elemento('span', candidatoCompleto(candidato), opcao);
+      }
     }
     return;
   }
 
+  logos(papel);
   elemento('h2', titulo[modelo]);
   elemento('p', identificacao);
   if (modelo === 'edital') {
@@ -86,13 +98,31 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     elemento('p', 'Nome: _____________________________________________________________\n\nCargo: _________________________ Setor: ___________________________\n\nApelido (opcional): __________________________________________________');
     elemento('p', 'Solicito minha inscrição como candidato(a) à representação dos empregados na CIPA.');
     elemento('p', 'Data: ____/____/________' + assinatura + '\nAssinatura do(a) candidato(a)');
-    elemento('h3', 'Comprovante de inscrição');
+    const comprovante = elemento('div', '');
+    comprovante.className = 'comprovante-destacavel';
+    elemento('h3', 'Comprovante de inscrição', comprovante);
     elemento('p', identificacao + '\nNome: ____________________________________ Data: ____/____/________' +
-      assinatura + '\nResponsável pelo recebimento');
+      assinatura + '\nResponsável pelo recebimento', comprovante);
   }
   if (modelo === 'cartaz') {
     if (localData) elemento('p', 'Votação · ' + localData);
     lista(candidatos.map(candidatoCompleto), papel, 'ol');
+  }
+  if (modelo === 'presenca') {
+    elemento('p', 'Votação prevista · ' + localData);
+    elemento('p', 'Data efetiva: ____/____/________     Turno: __________________     Folha: ______');
+    const tabela = elemento('table', '');
+    tabela.className = 'presenca-votacao';
+    const cabecalho = elemento('tr', '', elemento('thead', '', tabela));
+    for (const rotulo of ['Nº', 'Nome do empregado', 'Assinatura']) {
+      const coluna = elemento('th', rotulo, cabecalho);
+      coluna.scope = 'col';
+    }
+    const corpo = elemento('tbody', '', tabela);
+    for (let linha = 1; linha <= 20; linha++) {
+      const registro = elemento('tr', '', corpo);
+      for (const valor of [String(linha), '', '']) elemento('td', valor, registro);
+    }
   }
   if (modelo === 'apuracao') {
     elemento('p', 'Início da votação: ' + data(votacao) + '\nApuração realizada em: ____/____/________ às ______\n' +
