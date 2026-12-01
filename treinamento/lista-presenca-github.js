@@ -14,7 +14,19 @@
   function assetUrl(nome){const origem=window.location.origin;const caminho=window.location.pathname.replace(/\/[^/]*$/,'/');return origem+caminho+'assets/'+encodeURIComponent(nome);}
   function imagemConfigurada(url,padrao){const v=String(url||'').trim();return v||assetUrl(padrao);}
   function cabecalhoDocumento(turma,identidade,pagina,total){const logoPadrao=assetUrl('logo.jpeg');const logoUrl=imagemConfigurada(identidade.logo_url,'logo.jpeg');const logo=`<img src="${esc(logoUrl)}" class="logo-img" onerror="if(this.dataset.fallback!=='1'){this.dataset.fallback='1';this.src='${esc(logoPadrao)}'}else{this.style.display='none';this.nextElementSibling.style.display='block'}"><div class="logo-fallback" style="display:none">${esc(identidade.nome_exibicao||'Empresa')}</div>`;return `<table class="cabecalho-doc"><tr><td class="logo-doc" rowspan="2">${logo}</td><td class="titulo-doc" colspan="5">Relatório de Treinamento</td></tr><tr><td><b>Código ▼</b><span>Form: Lista_Presença</span></td><td><b>Impresso em ▼</b><span>${hojeBr()}</span></td><td><b>Elaborado por ▼</b><span>${esc(identidade.nome_exibicao||'')}</span></td><td><b>Aprovado por ▼</b><span></span></td><td><b>Página ▼</b><span>${pagina}/${total}</span></td></tr></table>`;}
-  function blocoDados(turma){return `<table class="dados-turma"><tr class="faixa"><th>Instrutor (es)</th><th>Habilitação</th><th>Registro Profissional</th><th>Local do Treinamento</th></tr><tr><td>${esc(turma.instrutor||'')}</td><td>${esc(turma.habilitacao_instrutor||'')}</td><td>${esc(turma.registro_instrutor||'')}</td><td>${esc(turma.empresa||'')}</td></tr><tr class="faixa"><th>Data Inicial</th><th>Data Final</th><th colspan="2">Carga Horária</th></tr><tr><td>${esc(dataBr(turma.data_inicio))}</td><td>${esc(dataBr(turma.data_fim))}</td><td colspan="2">${esc(formatarCarga(turma.carga_horaria))}</td></tr></table>`;}
+  function blocoDados(turma){
+    return `<div class="dados-turma">
+      <table>
+        <tr class="faixa"><th>Instrutor (es)</th><th>Habilitação</th><th>Registro Profissional</th><th>Local do Treinamento</th></tr>
+        <tr><td>${esc(turma.instrutor||'')}</td><td>${esc(turma.habilitacao_instrutor||'')}</td><td>${esc(turma.registro_instrutor||'')}</td><td>${esc(turma.empresa||'')}</td></tr>
+      </table>
+      <table class="dados-periodo">
+        <colgroup><col class="data"><col class="data"><col><col class="carga"></colgroup>
+        <tr class="faixa"><th>Data Inicial</th><th>Data Final</th><th>Nome do Treinamento</th><th>Carga Horária</th></tr>
+        <tr><td>${esc(dataBr(turma.data_inicio))}</td><td>${esc(dataBr(turma.data_fim))}</td><td>${esc(turma.treinamento||'')}</td><td>${esc(formatarCarga(turma.carga_horaria))}</td></tr>
+      </table>
+    </div>`;
+  }
   function tabelaParticipantes(participantes,comCabecalho=true){const linhas=participantes.map((p,i)=>`<tr><td class="numero-participante">${esc(p.numero??(i+1))}</td><td class="nome-participante">${esc(p.nome)}</td><td>${esc(formatarCPF(p.cpf))}</td><td class="assinatura"></td></tr>`).join('');return `<table class="participantes">${comCabecalho?'<thead><tr class="faixa"><th>Nº</th><th>NOME</th><th>CPF</th><th>ASSINATURA</th></tr></thead>':''}<tbody>${linhas}</tbody></table>`;}
   function rodapeDocumento(identidade){const valor=String(identidade?.rodape_url||'').trim();if(!valor)return '';const rodapeUrl=imagemConfigurada(valor,'');if(!rodapeUrl)return '';return `<div class="rodape-img"><img src="${esc(rodapeUrl)}" onerror="this.parentElement.style.display='none'"></div>`;}
   function normalizar(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');}
@@ -41,6 +53,10 @@ th,td{border:1px solid #222;padding:4px 6px;vertical-align:middle}
 .cabecalho-doc span{display:block;text-align:center;margin-top:4px;font-size:8px}
 .dados-turma{margin-bottom:10pt;text-align:center;break-inside:avoid}
 .dados-turma td{font-weight:600;height:21pt}
+.dados-periodo{table-layout:fixed;margin-top:-1px}
+.dados-periodo col.data{width:13%}
+.dados-periodo col.carga{width:16%}
+.dados-periodo td:nth-child(3){overflow-wrap:anywhere}
 .faixa th,.faixa td{background:#edf3dc}
 .secao{border:1px solid #222;margin-bottom:10pt;break-inside:avoid}
 .secao-titulo{background:#edf3dc;border-bottom:1px solid #222;font-weight:700;text-align:center;padding:4pt}
