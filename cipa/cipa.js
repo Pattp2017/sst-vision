@@ -56,6 +56,24 @@ function diaUtil(data, passo, feriados) {
   return data;
 }
 
+let encerramentoSugerido = '';
+
+function preencherEncerramentoEdital() {
+  const { edital, fim, fimDivulgacaoEdital } = dados.elements;
+  if (fimDivulgacaoEdital.value && fimDivulgacaoEdital.value !== encerramentoSugerido) return;
+  encerramentoSugerido = edital.value && edital.validity.valid
+    ? (fim.value && fim.value >= edital.value ? fim.value : somarDias(edital.value, 15))
+    : '';
+  fimDivulgacaoEdital.value = encerramentoSugerido;
+}
+
+for (const nome of ['edital', 'fim']) {
+  dados.elements[nome].addEventListener('input', preencherEncerramentoEdital);
+}
+dados.elements.fimDivulgacaoEdital.addEventListener('input', () => {
+  encerramentoSugerido = '';
+});
+
 const antecedenciaEdital = campo => campo.validity.valid && campo.value ? campo.valueAsNumber : 60;
 
 let sugestaoPendente = 0;
@@ -101,6 +119,7 @@ async function preencherCronograma() {
     fim.value = somarDias(inicio.value, 15);
   }
   if (!posse.value) posse.value = diaUtil(somarDias(termino, 1), 1, feriados);
+  preencherEncerramentoEdital();
   mostrarPrazosMandato();
   if (!calendarioDisponivel) {
     $('prazos-mandato').textContent += ' Calendário de feriados indisponível. Confira os dias de expediente sugeridos.';
@@ -176,6 +195,8 @@ function abrir(id) {
   $('buscar').hidden = Boolean(versao);
   dados.reset();
   preencher(dados, processo);
+  encerramentoSugerido = processo.encerramentoEditalAutomatico ?? '';
+  preencherEncerramentoEdital();
   dados.elements.vagasTitulares.readOnly = false;
   dados.elements.vagasSuplentes.readOnly = false;
   atualizarVagas();
@@ -372,7 +393,7 @@ executar(dados, async () => {
   ]);
   if (processo !== ativo || empresa !== empresaSelecionada) return;
   const primeiraGravacao = !versao;
-  salvar({ ...valores, empresa, logoEmpresa, logoApoio }, 'Dados da eleição salvos.');
+  salvar({ ...valores, encerramentoEditalAutomatico: encerramentoSugerido, empresa, logoEmpresa, logoApoio }, 'Dados da eleição salvos.');
   $('buscar').hidden = true;
   $('resultado').hidden = true;
   if (primeiraGravacao) renderizar();
