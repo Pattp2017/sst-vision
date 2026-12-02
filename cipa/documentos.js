@@ -344,7 +344,6 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
       assinatura + '\nResponsável pelo recebimento', comprovante);
   }
   if (modelo === 'cartaz') {
-    if (localData) elemento('p', 'Votação · ' + localData);
     const grade = elemento('ul', '', papel);
     grade.className = 'cartaz-candidatos';
     for (const candidato of candidatos) {
@@ -362,6 +361,7 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
       if (candidato.cargo) elemento('span', candidato.cargo, dados);
       if (candidato.apelido) elemento('span', 'Apelido: ' + candidato.apelido, dados);
     }
+    if (localData) elemento('p', 'Votação · ' + localData).className = 'cartaz-votacao';
   }
   if (modelo === 'presenca') {
     elemento('p', 'Votação prevista · ' + localData);
