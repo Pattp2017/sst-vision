@@ -353,7 +353,7 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     grade.className = 'cartaz-candidatos';
     for (const candidato of candidatos) {
       const cartao = elemento('li', '', grade);
-      const url = urlFotoCandidato(candidato.fotoUrl);
+      const url = candidato.fotoLocalUrl || urlFotoCandidato(candidato.fotoUrl);
       if (url) {
         const foto = elemento('img', '', cartao);
         foto.alt = '';

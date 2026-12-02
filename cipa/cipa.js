@@ -648,8 +648,8 @@ function abrirFotoCandidato(candidato) {
   alvoFoto = candidato;
   formFoto.reset();
   $('titulo-foto-candidato').textContent = 'Foto do cartaz · ' + candidato.nome;
-  statusFoto.textContent = candidato.fotoStoragePath ? 'Já existe uma foto salva no Supabase.' : '';
-  removerFoto.hidden = !candidato.fotoStoragePath;
+  statusFoto.textContent = candidato.fotoLocal ? 'Já existe uma foto salva neste navegador.' : '';
+  removerFoto.hidden = !candidato.fotoLocal;
   dialogFoto.showModal();
 }
 
@@ -668,45 +668,51 @@ async function obterStorageFotos() {
   return { usuario, storage: cliente.storage.from(bucketFotos) };
 }
 
+function bancoFotos(modo, operacao) {
+  return new Promise((resolve, reject) => {
+    const abertura = indexedDB.open('sst-vision-cipa-fotos', 1);
+    abertura.onupgradeneeded = () => abertura.result.createObjectStore('fotos');
+    abertura.onerror = () => reject(abertura.error);
+    abertura.onsuccess = () => {
+      const banco = abertura.result;
+      const transacao = banco.transaction('fotos', modo);
+      const pedido = operacao(transacao.objectStore('fotos'));
+      transacao.oncomplete = () => { banco.close(); resolve(pedido.result); };
+      transacao.onabort = () => { banco.close(); reject(transacao.error); };
+    };
+  });
+}
+
 async function atualizarFoto(arquivo) {
   if (salvandoFoto) return;
   const atual = processo;
   const candidato = alvoFoto;
   salvandoFoto = true;
   for (const campo of formFoto.elements) campo.disabled = true;
-  statusFoto.textContent = arquivo ? 'Enviando foto…' : 'Removendo foto…';
-  let storage;
-  let novoCaminho;
+  statusFoto.textContent = arquivo ? 'Salvando foto…' : 'Removendo foto…';
+  let chave;
   let salvo = false;
   try {
-    const acesso = await obterStorageFotos();
-    storage = acesso.storage;
     if (arquivo) {
-      const extensoes = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-      const extensao = extensoes[arquivo.type];
-      if (!extensao || !arquivo.size || arquivo.size > 5 * 1024 * 1024) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type) ||
+          !arquivo.size || arquivo.size > 5 * 1024 * 1024) {
         throw new Error('Escolha uma foto JPG, PNG ou WebP de até 5 MB.');
       }
-      const caminho = [acesso.usuario.id, atual.id, candidato.id, crypto.randomUUID() + '.' + extensao].join('/');
-      const { error } = await storage.upload(caminho, arquivo, { contentType: arquivo.type });
-      if (error) throw new Error('O Supabase não conseguiu receber a foto. ' + error.message);
-      novoCaminho = caminho;
+      chave = crypto.randomUUID();
+      await bancoFotos('readwrite', fotos => fotos.put(arquivo, chave));
     }
     if (processo !== atual) throw new Error('O processo mudou. Abra o cadastro do candidato novamente.');
     alterarCandidatos(atual.candidatos.map(item => item.id === candidato.id
-      ? { ...item, fotoStoragePath: novoCaminho ?? null } : item), false);
+      ? { ...item, fotoLocal: chave ?? null } : item), false);
     salvo = true;
     alvoFoto = processo.candidatos.find(item => item.id === candidato.id);
-    removerFoto.hidden = !alvoFoto.fotoStoragePath;
-    if (candidato.fotoStoragePath) {
-      const { error } = await storage.remove([candidato.fotoStoragePath]);
-      if (error) throw new Error('O cartaz foi atualizado, mas o Supabase não confirmou a exclusão do arquivo anterior.');
-    }
-    statusFoto.textContent = arquivo ? 'Foto salva no Supabase.' : 'Foto enviada removida do cartaz.';
+    removerFoto.hidden = !alvoFoto.fotoLocal;
+    if (candidato.fotoLocal) await bancoFotos('readwrite', fotos => fotos.delete(candidato.fotoLocal));
     formFoto.reset();
+    statusFoto.textContent = arquivo ? 'Foto salva neste navegador.' : 'Foto local removida do cartaz.';
   } catch (erro) {
-    if (novoCaminho && !salvo) await storage.remove([novoCaminho]).catch(() => {});
-    statusFoto.textContent = erro.message;
+    if (chave && !salvo) await bancoFotos('readwrite', fotos => fotos.delete(chave)).catch(() => {});
+    statusFoto.textContent = erro?.message || 'Não foi possível salvar a foto neste navegador.';
   } finally {
     salvandoFoto = false;
     for (const campo of formFoto.elements) campo.disabled = false;
@@ -721,19 +727,38 @@ removerFoto.onclick = () => void atualizarFoto();
 
 async function fotosDoCartaz(candidatos) {
   const caminhos = candidatos.filter(item => item.fotoStoragePath).map(item => item.fotoStoragePath);
-  if (!caminhos.length) return { candidatos, falhas: false };
+
   let urls = new Map();
   try {
-    const { storage } = await obterStorageFotos();
-    const { data, error } = await storage.createSignedUrls(caminhos, 300);
+    const { storage } = caminhos.length ? await obterStorageFotos() : {};
+    const { data, error } = storage ? await storage.createSignedUrls(caminhos, 300) : {};
     if (!error) urls = new Map((data ?? []).map(item => [item.path, item.signedUrl]));
   } catch {
     // O cartaz pode ser aberto com os dados já disponíveis.
   }
-  return {
-    candidatos: candidatos.map(item => ({ ...item, fotoUrl: urls.get(item.fotoStoragePath) || item.fotoUrl })),
-    falhas: caminhos.some(caminho => !urls.get(caminho))
-  };
+  let falhas = false;
+  const resultado = await Promise.all(candidatos.map(async item => {
+    if (item.fotoLocal) {
+      try {
+        const arquivo = await bancoFotos('readonly', fotos => fotos.get(item.fotoLocal));
+        if (arquivo) {
+          const fotoLocalUrl = await new Promise((resolve, reject) => {
+            const leitor = new FileReader();
+            leitor.onload = () => resolve(leitor.result);
+            leitor.onerror = () => reject(leitor.error);
+            leitor.readAsDataURL(arquivo);
+          });
+          return { ...item, fotoLocalUrl };
+        }
+      } catch {
+        // Use a foto alternativa, se disponível.
+      }
+      falhas = true;
+    }
+    if (item.fotoStoragePath && !urls.get(item.fotoStoragePath)) falhas = true;
+    return { ...item, fotoUrl: urls.get(item.fotoStoragePath) || item.fotoUrl };
+  }));
+  return { candidatos: resultado, falhas };
 }
 
 const tituloPagina = document.title;
@@ -801,7 +826,7 @@ async function carregarFotosCartaz(sessao, falhasStorage) {
   const falhas = resultados.filter(carregou => !carregou).length;
   avisoFotos.hidden = !falhas && !falhasStorage;
   avisoFotos.textContent = falhasStorage
-    ? 'Algumas fotos salvas não puderam ser acessadas. Confira se está usando a conta que enviou as imagens.'
+    ? 'Algumas fotos salvas não puderam ser acessadas neste navegador.'
     : falhas ? 'Algumas fotos não carregaram. Confira os links cadastrados.'
     : '';
   botaoImprimir.disabled = false;
