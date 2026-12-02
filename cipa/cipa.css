@@ -97,8 +97,10 @@ dialog::backdrop {background:#17333788}
 .edital-cartaz > p:nth-last-child(2) {white-space:pre-line}
 .edital-cartaz footer {border-top:2px solid #086347;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;break-inside:avoid}
 #papel .edital-cartaz footer header {margin:0}
-.edital-online {display:flex;align-items:center;gap:8px}
-#papel .edital-online img {width:25mm;height:25mm;max-height:none}
+.edital-online {display:flex;align-items:center;gap:8px;margin-top:4px}
+.edital-online > div {min-width:0}
+.edital-online a {display:block;overflow-wrap:anywhere;font-size:.9em}
+#papel .edital-online img {width:22mm;height:22mm;max-height:none;flex:none}
 .edital-online a {color:#075239;font-weight:750}
 @media print {
   .edital-cartaz {padding:12px 0}

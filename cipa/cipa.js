@@ -480,8 +480,8 @@ $('modelos').onclick = async evento => {
     if (processo !== atual || $('editor').hidden) return;
     if (modelo === 'edital') {
       const link = $('link-cipa');
-      if (!link.dataset.teste && link.dataset.inicio === atual.inicio && link.dataset.fim === atual.fim) {
-        dadosDocumento = { ...atual, linkEdital: link.value };
+      if (link.value && (link.dataset.teste || (link.dataset.inicio === atual.inicio && link.dataset.fim === atual.fim))) {
+        dadosDocumento = { ...atual, linkEdital: link.value, linkEditalTeste: Boolean(link.dataset.teste) };
       }
     }
     prepararDocumento($('papel'), modelo, dadosDocumento, candidatosOrdenados());

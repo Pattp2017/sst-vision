@@ -9,6 +9,7 @@ export function criarGestaoInscricoes({ importar, importada }) {
   let processo;
   let versao = 0;
   let ocupado = false;
+  const linksTeste = new Map();
 
   function receber({ data, error }) {
     if (error) {
@@ -101,6 +102,12 @@ export function criarGestaoInscricoes({ importar, importada }) {
     $('ativar-inscricoes').disabled = !processo;
     $('atualizar-inscricoes').hidden = true;
     if (!processo) return;
+    const linkTeste = linksTeste.get(processo.id);
+    if (linkTeste) {
+      gestao.hidden = false;
+      exibirLink(linkTeste);
+      status.textContent = 'Link de teste gerado. Use dados fictícios no formulário.';
+    }
     if (!window.supabase) return;
     try {
       const { url, anonKey } = window.SUPABASE_CONFIG;
@@ -109,7 +116,7 @@ export function criarGestaoInscricoes({ importar, importada }) {
       if (atual !== versao) return;
       const publicar = $('ativar-inscricoes');
       publicar.disabled = false;
-      gestao.hidden = !session;
+      gestao.hidden = !session && !linkTeste;
       $('atualizar-inscricoes').hidden = !session;
       if (session) await carregarInscricoes(await buscarEleicao(selecionado.id), atual);
     } catch (erro) {
@@ -159,7 +166,9 @@ export function criarGestaoInscricoes({ importar, importada }) {
     $('atualizar-inscricoes').hidden = !session;
     if (!session) {
       lista.replaceChildren();
-      exibirLink({ inscricoes_habilitadas: true, codigo_teste: crypto.randomUUID() });
+      const linkTeste = linksTeste.get(eleicao.id) ?? { inscricoes_habilitadas: true, codigo_teste: crypto.randomUUID() };
+      linksTeste.set(eleicao.id, linkTeste);
+      exibirLink(linkTeste);
       status.textContent = 'Link de teste gerado. Use dados fictícios no formulário.';
       return;
     }

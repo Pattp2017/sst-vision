@@ -120,7 +120,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     const informacoes = elemento('dl', '', cartaz);
     const dadosEdital = [
       ['Inscrições', 'De ' + periodo + '. Os empregados do estabelecimento podem se candidatar, independentemente do setor ou local de trabalho.'],
-      ['Local ou canal de inscrição', inscricaoLocal],
+      ['Local ou canal de inscrição', inscricaoLocal || (processo.linkEdital ? 'Inscrição online' : '')],
       ['Votação secreta', localData],
       ['Divulgação do edital', data(edital)]
     ];
@@ -132,22 +132,24 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       if (!valor) continue;
       const item = elemento('div', '', informacoes);
       elemento('dt', rotulo, item);
-      elemento('dd', valor, item);
-    }
-    elemento('p', assinatura + '\nResponsável pela convocação', cartaz);
-    const rodape = elemento('footer', '', cartaz);
-    if (processo.linkEdital) {
+      const detalhes = elemento('dd', valor, item);
+      if (rotulo !== 'Local ou canal de inscrição' || !processo.linkEdital) continue;
+
       const codigo = qrcode(0, 'M');
       codigo.addData(processo.linkEdital);
       codigo.make();
-      const online = elemento('div', '', rodape);
+      const online = elemento('div', '', detalhes);
       online.className = 'edital-online';
       const imagem = elemento('img', '', online);
       imagem.src = codigo.createDataURL(5, 20);
       imagem.alt = 'QR Code do formulário de inscrição';
-      const link = elemento('a', 'Inscrição online', online);
+      const acesso = elemento('div', '', online);
+      elemento('strong', processo.linkEditalTeste ? 'Link de teste' : 'Link de inscrição', acesso);
+      const link = elemento('a', processo.linkEdital, acesso);
       link.href = processo.linkEdital;
     }
+    elemento('p', assinatura + '\nResponsável pela convocação', cartaz);
+    const rodape = elemento('footer', '', cartaz);
     if (processo.logoApoio) {
       const logo = elemento('img', '', rodape);
       logo.className = 'edital-logo-apoio';
