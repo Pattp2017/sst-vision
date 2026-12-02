@@ -476,6 +476,41 @@ executar(composicao, () => {
 
 const tituloPagina = document.title;
 const previaDocumento = $('previsao');
+const importarPresenca = $('importar-presenca');
+const formPresenca = $('form-importar-presenca');
+const avisoPresenca = $('aviso-importacao-presenca');
+importarPresenca.onclick = () => {
+  formPresenca.elements.nomes.value = (processo.nomesPresenca ?? []).join('\n');
+  avisoPresenca.textContent = '';
+  formPresenca.hidden = false;
+  formPresenca.elements.nomes.focus();
+};
+$('cancelar-importacao-presenca').onclick = () => {
+  formPresenca.hidden = true;
+  importarPresenca.focus();
+};
+formPresenca.onsubmit = evento => {
+  evento.preventDefault();
+  const nomes = formPresenca.elements.nomes.value.split(/\r?\n/)
+    .map(linha => linha.trim()).filter(Boolean);
+  if (/^(nome|nome do empregado|nome do colaborador)$/i.test(nomes[0] ?? '')) nomes.shift();
+  if (nomes.some(nome => nome.includes('\t') || nome.length > 200)) {
+    avisoPresenca.textContent = 'Cole somente a coluna de nomes, com um nome por linha.';
+    return;
+  }
+  if (nomes.length > Number(processo.numeroEmpregados)) {
+    avisoPresenca.textContent = 'A lista tem mais nomes do que o número de empregados cadastrado.';
+    return;
+  }
+  try {
+    salvar({ nomesPresenca: nomes }, 'Lista de colaboradores salva.');
+    prepararDocumento($('papel'), 'presenca', processo, []);
+    formPresenca.hidden = true;
+    importarPresenca.focus();
+  } catch (erro) {
+    avisoPresenca.textContent = erro.message;
+  }
+};
 previaDocumento.addEventListener('close', () => {
   document.title = tituloPagina;
 });
@@ -519,6 +554,8 @@ $('modelos').onclick = async evento => {
     }
     prepararDocumento($('papel'), modelo, dadosDocumento, candidatosOrdenados());
     aviso.hidden = true;
+    importarPresenca.hidden = modelo !== 'presenca';
+    formPresenca.hidden = true;
     previaDocumento.showModal();
     document.title = botao.textContent.trim();
   } catch (erro) {

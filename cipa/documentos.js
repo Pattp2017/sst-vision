@@ -296,7 +296,7 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     const corpo = elemento('tbody', '', tabela);
     for (let linha = 1; linha <= totalEmpregados; linha++) {
       const registro = elemento('tr', '', corpo);
-      for (const valor of [String(linha), '', '']) elemento('td', valor, registro);
+      for (const valor of [String(linha), processo.nomesPresenca?.[linha - 1] ?? '', '']) elemento('td', valor, registro);
     }
   }
   if (modelo === 'apuracao') {

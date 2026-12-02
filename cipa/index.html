@@ -159,7 +159,15 @@
   </div>
 </main>
 <dialog id="previsao">
-  <div class="toolbar"><button id="imprimir">Imprimir / salvar em PDF</button><form method="dialog"><button class="secondary">Fechar</button></form></div>
+  <div class="toolbar"><button id="imprimir">Imprimir / salvar em PDF</button><button type="button" id="importar-presenca" class="secondary" hidden>Importar colaboradores</button><form method="dialog"><button class="secondary">Fechar</button></form></div>
+  <form id="form-importar-presenca" hidden>
+    <label>Colaboradores da votação
+      <textarea name="nomes" rows="6" placeholder="Cole um nome por linha ou copie a coluna de nomes da planilha."></textarea>
+    </label>
+    <button type="submit">Aplicar nomes</button>
+    <button type="button" class="secondary" id="cancelar-importacao-presenca">Cancelar</button>
+    <p id="aviso-importacao-presenca" role="status"></p>
+  </form>
   <article id="papel"></article>
 </dialog>
 <dialog id="quadro-cipa" aria-labelledby="titulo-quadro-cipa">
