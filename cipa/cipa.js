@@ -646,6 +646,9 @@ executar(composicao, () => {
 
 const tituloPagina = document.title;
 const previaDocumento = $('previsao');
+const botaoImprimir = $('imprimir');
+const avisoFotos = $('aviso-fotos-cartaz');
+let sessaoPrevia;
 const importarPresenca = $('importar-presenca');
 const formPresenca = $('form-importar-presenca');
 const avisoPresenca = $('aviso-importacao-presenca');
@@ -685,12 +688,43 @@ previaDocumento.addEventListener('close', () => {
   document.title = tituloPagina;
 });
 
+async function carregarFotosCartaz(sessao) {
+  const fotos = [...$('papel').querySelectorAll('.cartaz-candidatos img')];
+  if (!fotos.length) return;
+  botaoImprimir.disabled = true;
+  avisoFotos.hidden = false;
+  avisoFotos.textContent = 'Carregando fotos dos candidatos…';
+  let limite;
+  const tempoEsgotado = new Promise(resolve => {
+    limite = setTimeout(() => resolve(false), 8000);
+  });
+  const resultados = await Promise.all(fotos.map(foto =>
+    Promise.race([foto.decode().then(() => true, () => false), tempoEsgotado])
+  ));
+  clearTimeout(limite);
+  if (sessaoPrevia !== sessao || !previaDocumento.open) return;
+  resultados.forEach((carregou, indice) => {
+    if (!carregou) fotos[indice].remove();
+  });
+  const falhas = resultados.filter(carregou => !carregou).length;
+  avisoFotos.hidden = !falhas;
+  avisoFotos.textContent = falhas
+    ? 'Algumas fotos não carregaram. Confira se os links levam diretamente às imagens e podem ser abertos sem login.'
+    : '';
+  botaoImprimir.disabled = false;
+}
+
 function abrirPrevia(modelo, titulo) {
+  sessaoPrevia = Symbol();
+  botaoImprimir.disabled = false;
+  avisoFotos.hidden = true;
+  avisoFotos.textContent = '';
   importarPresenca.hidden = modelo !== 'presenca';
   formPresenca.hidden = true;
   $('orientacao-relatorio-reuniao').hidden = modelo !== 'relatorio-reuniao';
   previaDocumento.showModal();
   document.title = titulo;
+  if (modelo === 'cartaz') void carregarFotosCartaz(sessaoPrevia);
 }
 
 async function abrirModelo(evento) {

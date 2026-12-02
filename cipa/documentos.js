@@ -358,7 +358,6 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
         const foto = elemento('img', '', cartao);
         foto.alt = '';
         foto.referrerPolicy = 'no-referrer';
-        foto.onerror = () => foto.remove();
         foto.src = url;
       }
       elemento('strong', candidatoCompleto(candidato), cartao);
