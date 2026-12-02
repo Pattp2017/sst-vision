@@ -474,6 +474,12 @@ executar(composicao, () => {
   salvar({ composicao: valores }, 'Composição salva.');
 });
 
+const tituloPagina = document.title;
+const previaDocumento = $('previsao');
+previaDocumento.addEventListener('close', () => {
+  document.title = tituloPagina;
+});
+
 $('modelos').onclick = async evento => {
   const botao = evento.target.closest('[data-modelo]');
   if (!botao) return;
@@ -513,7 +519,8 @@ $('modelos').onclick = async evento => {
     }
     prepararDocumento($('papel'), modelo, dadosDocumento, candidatosOrdenados());
     aviso.hidden = true;
-    $('previsao').showModal();
+    previaDocumento.showModal();
+    document.title = botao.textContent.trim();
   } catch (erro) {
     if (processo === atual) {
       aviso.hidden = false;
