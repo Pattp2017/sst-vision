@@ -485,7 +485,7 @@ $('modelos').onclick = async evento => {
   botao.disabled = true;
   try {
     let dadosDocumento = atual;
-    if (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco')) {
+    if ((modelo === 'apuracao' || (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco'))) && atual.empresa.id) {
       const consulta = new URLSearchParams({
         select: 'endereco,telefone',
         id: 'eq.' + atual.empresa.id

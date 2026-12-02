@@ -298,18 +298,24 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     const { gestaoAnterior, dataAta, horaAta, localAta, presidenteMesa, secretarioMesa,
       comissaoAnterior, testemunhas, aptos, dia, total, brancos, nulos, observacoes } = apuracao;
     const dataRegistro = data(dataAta) || '____/____/________';
-    elemento('p', `Em ${dataRegistro}, às ${horaAta || '____:____'}, em ${localAta || '________________________'}, foi realizada a apuração dos votos para a eleição dos representantes dos empregados na CIPA, gestão ${ano}. A votação teve início em ${data(votacao)} e foi encerrada no ${dia}º dia.`);
-    if (gestaoAnterior || comissaoAnterior) {
-      elemento('h3', 'Comissão anterior');
-      if (gestaoAnterior) elemento('p', 'Gestão ' + gestaoAnterior);
-      if (comissaoAnterior) elemento('p', comissaoAnterior);
-    }
+    const textoCorrido = valor => String(valor ?? '').trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
+    const endereco = textoCorrido(empresa.endereco);
+    const localContagem = textoCorrido(localAta) || '________________________';
+    const localizacao = [endereco && 'no endereço ' + endereco, 'no local indicado como ' + localContagem].filter(Boolean).join(', ');
+    const abertura = [
+      `Em ${dataRegistro}, às ${horaAta || '____:____'}, ${localizacao}, foi realizada a apuração dos votos da eleição dos representantes dos empregados na CIPA para a gestão ${ano}.`,
+      `A votação teve início em ${data(votacao)} e foi encerrada ${Number(dia) === 1 ? 'no mesmo dia' : 'no ' + dia + 'º dia'}.`
+    ];
+    const gestao = gestaoAnterior ? ' da gestão ' + textoCorrido(gestaoAnterior) : '';
+    if (textoCorrido(comissaoAnterior)) abertura.push('A comissão anterior' + gestao + ' era composta por ' + textoCorrido(comissaoAnterior) + '.');
+    else if (gestao) abertura.push('A comissão anterior era' + gestao + '.');
     const mesa = [
-      presidenteMesa && 'Presidente da mesa: ' + presidenteMesa,
-      secretarioMesa && 'Secretário(a) da mesa: ' + secretarioMesa
+      presidenteMesa && 'presidida por ' + textoCorrido(presidenteMesa),
+      secretarioMesa && 'secretariada por ' + textoCorrido(secretarioMesa)
     ].filter(Boolean);
-    if (mesa.length) elemento('p', mesa.join('\n'));
-    if (testemunhas) elemento('p', 'Testemunhas / acompanhantes: ' + testemunhas);
+    if (mesa.length) abertura.push('A mesa de apuração foi ' + mesa.join(' e ') + '.');
+    if (textoCorrido(testemunhas)) abertura.push('Acompanharam a apuração: ' + textoCorrido(testemunhas) + '.');
+    elemento('p', abertura.join(' '));
 
     function tabelaAta(colunas, linhas) {
       const tabela = elemento('table', '');
