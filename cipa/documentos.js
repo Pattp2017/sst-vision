@@ -99,10 +99,20 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   if (modelo === 'edital') {
     const cartaz = elemento('div', '');
     cartaz.className = 'edital-cartaz';
-    elemento('p', 'Comissão Interna de Prevenção de Acidentes e de Assédio', cartaz).className = 'edital-abertura';
-    elemento('p', 'Eleição da', cartaz).className = 'edital-eleicao';
-    elemento('h2', 'CIPA', cartaz).className = 'edital-sigla';
-    elemento('p', 'Gestão ' + ano, cartaz).className = 'edital-gestao';
+    const topo = elemento('div', '', cartaz);
+    topo.className = 'edital-cabecalho';
+    if (processo.logoEmpresa) {
+      topo.className += ' com-logo';
+      const logo = elemento('img', '', topo);
+      logo.src = processo.logoEmpresa;
+      logo.alt = empresa.nome;
+    }
+    const titulos = elemento('div', '', topo);
+    titulos.className = 'edital-titulos';
+    elemento('p', 'Comissão Interna de Prevenção de Acidentes e de Assédio', titulos).className = 'edital-abertura';
+    elemento('p', 'Eleição da', titulos).className = 'edital-eleicao';
+    elemento('h2', 'CIPA', titulos).className = 'edital-sigla';
+    elemento('p', 'Gestão ' + ano, titulos).className = 'edital-gestao';
     elemento('h3', 'Edital de convocação · NR-05', cartaz).className = 'edital-faixa';
     elemento('p', [empresa.nome, unidade].filter(Boolean).join(' · '), cartaz).className = 'edital-empresa';
     elemento('p', 'A empresa convoca os empregados deste estabelecimento para eleger seus representantes na CIPA.', cartaz);
@@ -138,7 +148,12 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       const link = elemento('a', 'Inscrição online', online);
       link.href = processo.linkEdital;
     }
-    logos(rodape);
+    if (processo.logoApoio) {
+      const logo = elemento('img', '', rodape);
+      logo.className = 'edital-logo-apoio';
+      logo.src = processo.logoApoio;
+      logo.alt = 'Apoio em SST';
+    }
     return;
   }
 
