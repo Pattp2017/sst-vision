@@ -13,6 +13,7 @@ input,select,textarea,button {font:inherit;border:1px solid #aabfbc;border-radiu
 input,select,textarea {width:100%;min-width:0;color:#173337;background:#fff}
 input[readonly] {background:#f2f6f5}
 button {background:#14675e;color:#fff;border-color:#14675e;cursor:pointer}
+a.atalho-treinamento {font:inherit;border:1px solid #14675e;border-radius:7px;padding:9px 11px;background:#14675e;color:#fff;text-decoration:none}
 button:disabled {opacity:.55;cursor:wait}
 button.secondary {background:#fff;color:#15574f}
 form:not([method=dialog]) {margin-bottom:12px}
