@@ -1,4 +1,4 @@
-import { calendario, classificar, faixas, norma, somarDias, vagas } from './regras.js';
+import { calendario, classificar, faixas, norma, quorum, somarDias, vagas } from './regras.js';
 import { visualizar } from './documentos.js';
 
 const $ = id => document.getElementById(id);
@@ -83,8 +83,17 @@ function atualizarVagas() {
     ? numero + ' representante(s) dos trabalhadores e ' + numero + ' do empregador.'
     : 'Abaixo do mínimo de 20 empregados por prazo indeterminado previsto no item 31.5.2.';
 }
+function atualizarQuorum() {
+  const { empregados, eleitores } = $('dados').elements;
+  eleitores.placeholder = empregados.value;
+  const { total, primeira, segunda } = quorum({ empregados: empregados.value, eleitores: eleitores.value });
+  $('quorum').textContent = total
+    ? `Com ${total} eleitor(es), o mínimo é de ${primeira} na primeira votação e ${segunda} em nova votação por falta de quórum.`
+    : '';
+}
 function atualizarPrazos() {
   atualizarVagas();
+  atualizarQuorum();
   const d = processo.dados;
   const linhas = [];
   function prazo(titulo, limite, efetiva) {
@@ -148,16 +157,16 @@ function candidatos() {
 function resultado() {
   const a = processo.apuracao;
   if (!a) return { mensagem: '', ordem: [] };
-  const total = Number(processo.dados.eleitores);
+  const { total, primeira, segunda: minimoNovaVotacao } = quorum(processo.dados);
   if (!total) return { mensagem: 'Informe o total de empregados para verificar o quórum.', ordem: [] };
   const segunda = a.etapa === '2';
   if (segunda && (!a.novaVotacao || !processo.dados.votacao || a.primeiraPresenca === '' ||
-    Number(a.primeiraPresenca) * 2 >= total || a.novaVotacao <= processo.dados.votacao ||
+    Number(a.primeiraPresenca) >= primeira || a.novaVotacao <= processo.dados.votacao ||
     a.novaVotacao > somarDias(processo.dados.votacao, 10))) {
     return { mensagem: 'Confira a falta de quórum na primeira votação e agende a nova votação em até 10 dias.', ordem: [] };
   }
   if (Number(a.presentes) > total) return { mensagem: 'O comparecimento supera o total de empregados.', ordem: [] };
-  if (Number(a.presentes) * (segunda ? 3 : 2) < total) {
+  if (Number(a.presentes) < (segunda ? minimoNovaVotacao : primeira)) {
     return { mensagem: 'Quórum insuficiente. A apuração não pode ser realizada.', ordem: [] };
   }
   const votos = processo.candidatos.map(c => ({ ...c, votos: a.votos[c.id] || 0 }));
@@ -223,7 +232,11 @@ $('processos').onchange = () => {
   else $('editor').hidden = true;
 };
 $('cancelar').onclick = cancelar;
-$('dados').elements.empregados.oninput = atualizarVagas;
+$('dados').elements.empregados.oninput = () => {
+  atualizarVagas();
+  atualizarQuorum();
+};
+$('dados').elements.eleitores.oninput = atualizarQuorum;
 $('dados').elements.inicio.onchange = () => {
   const { inicio, fim } = $('dados').elements;
   if (inicio.value && !fim.value) fim.value = somarDias(inicio.value, 14);

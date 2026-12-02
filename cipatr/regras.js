@@ -1,6 +1,12 @@
 export const faixas = [35, 70, 100, 500, 1000, Infinity];
 export const norma = 'https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadoras/normas-regulamentadoras-vigentes/nr-31-atualizada-2022-atlz.pdf';
 
+export function quorum({ empregados, eleitores }) {
+  const total = Number(eleitores || empregados);
+  if (!Number.isSafeInteger(total) || total < 1) return { total: 0, primeira: 0, segunda: 0 };
+  return { total, primeira: Math.ceil(total / 2), segunda: Math.ceil(total / 3) };
+}
+
 export function vagas(total) {
   return Number.isSafeInteger(total) && total >= 20 ? faixas.findIndex(limite => total <= limite) + 1 : 0;
 }

@@ -37,7 +37,7 @@
           <label>Endereço do estabelecimento <input name="endereco"></label>
           <label>Início da gestão (ano) <input name="ano" type="number" min="2000" max="2199" required></label>
           <label>Empregados por prazo indeterminado <input name="empregados" type="number" min="0" required></label>
-          <label>Total de empregados para o quórum <input name="eleitores" type="number" min="1"></label>
+          <label>Total de empregados para o quórum <input name="eleitores" type="number" min="1" aria-describedby="ajuda-quorum"><small id="ajuda-quorum">Preencha somente se o total de eleitores for diferente do número informado acima.</small></label>
           <label>Fim do mandato anterior <input name="mandato" type="date"><small>Deixe em branco na primeira implantação.</small></label>
           <label>Data em que atingiu o dimensionamento mínimo <input name="dimensionamento" type="date"></label>
           <label>Constituição da comissão eleitoral <input name="comissao" type="date"></label>
@@ -56,6 +56,7 @@
           <label>Logo do parceiro <input name="logoApoio" type="file" accept="image/png,image/jpeg,image/webp"></label>
         </div>
         <p id="vagas" role="status"></p>
+        <p id="quorum" role="status"></p>
         <details><summary>Consultar Quadro 2 da NR-31</summary><div id="quadro"></div><a id="norma" target="_blank" rel="noopener">Abrir NR-31 oficial</a></details>
         <button>Salvar dados</button>
       </form>

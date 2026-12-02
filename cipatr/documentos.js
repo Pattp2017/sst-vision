@@ -1,4 +1,4 @@
-import { vagas } from './regras.js';
+import { quorum, vagas } from './regras.js';
 
 const simbolo = new URL('../cipa/seguranca-do-trabalho.webp', import.meta.url).href;
 const data = valor => valor ? valor.split('-').reverse().join('/') : 'A definir';
@@ -7,6 +7,7 @@ const assinatura = '________________________________________';
 
 export function visualizar(papel, titulo, processo, resultado, prazos, reuniao) {
   const { dados: d, candidatos, apuracao, composicao, reunioes } = processo;
+  const { total: eleitores } = quorum(d);
   const lugares = vagas(Number(d.empregados));
   const identificacao = [d.empresa, d.unidade === d.empresa ? '' : d.unidade, 'Gestão ' + d.ano + '/' + (Number(d.ano) + 2)].filter(Boolean).join(' · ');
   const votacao = [data(d.votacao), d.horario, d.local].filter(Boolean).join(' · ');
@@ -18,7 +19,7 @@ export function visualizar(papel, titulo, processo, resultado, prazos, reuniao) 
   }
   if (titulo === 'Comunicado ao sindicato') exigir(d.sindicato, 'Informe o sindicato.');
   if (['Cartaz de candidatos', 'Cédulas'].includes(titulo)) exigir(candidatos.length, 'Cadastre os candidatos primeiro.');
-  if (titulo === 'Lista de presença da votação') exigir(d.votacao && d.eleitores, 'Informe a data da votação e o total de empregados.');
+  if (titulo === 'Lista de presença da votação') exigir(d.votacao && eleitores, 'Informe a data da votação e o total de empregados.');
   if (titulo === 'Ata de apuração') exigir(resultado.valido && d.votacao && apuracao.data && apuracao.acompanhantes?.trim(),
     'Confira o resultado e informe as datas da votação e da apuração e quem acompanhou a contagem.');
   const eleitos = resultado.ordem.filter(item => item.situacao === 'Eleito').map(item => item.nome);
@@ -113,13 +114,13 @@ export function visualizar(papel, titulo, processo, resultado, prazos, reuniao) 
       break;
     case 'Lista de presença da votação':
       p('Votação prevista · ' + votacao);
-      tabela(['Nº', 'Nome do empregado', 'Assinatura'], Array.from({ length: Number(d.eleitores) }, (_, i) => [i + 1, '', '']));
+      tabela(['Nº', 'Nome do empregado', 'Assinatura'], Array.from({ length: eleitores }, (_, i) => [i + 1, '', '']));
       break;
     case 'Ata de apuração':
       p('Em ' + data(apuracao.data) + (apuracao.horario ? ', às ' + apuracao.horario : '') +
         (apuracao.local ? ', em ' + apuracao.local : '') + ', foi realizada a apuração dos votos da eleição da CIPATR, com acompanhamento de ' +
         apuracao.acompanhantes + '. A votação apurada ocorreu em ' + data(apuracao.etapa === '2' ? apuracao.novaVotacao : d.votacao) + '.');
-      tabela(['Empregados', 'Comparecimento', 'Votos em branco', 'Votos nulos'], [[d.eleitores, apuracao.presentes, apuracao.brancos || '0', apuracao.nulos || '0']]);
+      tabela(['Empregados', 'Comparecimento', 'Votos em branco', 'Votos nulos'], [[eleitores, apuracao.presentes, apuracao.brancos || '0', apuracao.nulos || '0']]);
       tabela(['Candidato', 'Votos', 'Resultado'], [
         ...resultado.ordem.map(item => [item.nome, item.votos, item.situacao]),
         ...candidatos.filter(item => !apuracao.votos[item.id]).map(item => [item.nome, '0', 'Sem votos'])
