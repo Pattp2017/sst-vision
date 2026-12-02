@@ -1,11 +1,13 @@
 const CACHE_PREFIX = `sst-vision:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v119`;
+const CACHE_NAME = `${CACHE_PREFIX}v120`;
 const ARQUIVOS_CACHE = [
   "./js/identidade-relatorios.js",
   "./treinamento/supabase-config.js",
   "./relatorio-visita.html",
   "./",
   "./index.html",
+  "./js/vision-login.js",
+  "./epis/config.js",
   "./visitas.html",
   "./js/deslocamento-core.js",
   "./js/deslocamento.js",

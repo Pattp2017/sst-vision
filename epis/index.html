@@ -13,15 +13,6 @@
   <div class="auth-card">
     <h2>Vision SST</h2>
     <p>Controle de EPIs e Itens</p><p><a href="../index.html">← SST Vision</a></p>
-    <div class="field" id="authEmailField">
-      <label>E-mail</label>
-      <input id="authEmail" type="email" autocomplete="username" placeholder="seu@email.com">
-    </div>
-    <div class="field" id="authPasswordField">
-      <label>Senha</label>
-      <input id="authPassword" type="password" autocomplete="current-password" placeholder="Sua senha">
-    </div>
-
     <div class="field" id="authEmpresaField" style="display:none">
       <label>Empresa / Fazenda</label>
       <select id="authEmpresa">
@@ -29,9 +20,9 @@
       </select>
     </div>
 
-    <div id="authError" class="auth-error"></div>
+    <div id="authError" class="auth-error" role="status">Verificando sessão…</div>
 
-    <button id="authLoginBtn" class="btn btn-primary" type="button" style="width:100%">Entrar</button>
+    <button id="authLoginBtn" disabled class="btn btn-primary" type="button" style="width:100%">Entrar na empresa</button>
 
     <button
       id="authTrocarUsuarioBtn"
@@ -885,7 +876,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="../treinamento/supabase-config.js"></script><script src="../js/identidade-relatorios.js?v=20261125-marca-lateral"></script>
-<script src="app.js?v=20261125"></script>
+<script src="app.js?v=20261202-login-central"></script>
 <script src="cotacoes.js"></script>
 <script src="dashboard.js"></script>
 <script src="cotacao-dashboard.js"></script>
