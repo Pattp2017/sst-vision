@@ -35,8 +35,17 @@
           <label>Estabelecimento / unidade <input name="unidade" maxlength="160"></label>
           <label>Ano da gestão <input name="ano" type="number" min="2000" max="2199" required></label>
           <label>Fim do mandato atual <input name="fimMandato" type="date" min="1900-01-01" max="2199-12-31" aria-describedby="ajuda-mandato"><small id="ajuda-mandato">Deixe em branco na primeira implantação.</small></label>
-          <label>Vagas de titulares dos empregados <input name="vagasTitulares" type="number" min="1" max="999"></label>
-          <label>Vagas de suplentes dos empregados <input name="vagasSuplentes" type="number" min="0" max="999"></label>
+          <label>Número de empregados do estabelecimento <input name="numeroEmpregados" type="number" min="0" step="1"></label>
+          <label>Grau de risco (NR-04) <select name="grauRisco">
+            <option value="">Selecione</option><option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option>
+          </select></label>
+          <label>Vagas de titulares dos empregados <input name="vagasTitulares" type="number" min="0"></label>
+          <label>Vagas de suplentes dos empregados <input name="vagasSuplentes" type="number" min="0"></label>
+          <div class="consulta-dimensionamento">
+            <button type="button" id="abrir-quadro-cipa" class="secondary" aria-label="Consultar Quadro I da NR-05">!</button>
+            <p id="resultado-dimensionamento" role="status" hidden></p>
+          </div>
           <label>Antecedência do edital (dias corridos) <input name="prazoEditalDias" type="number" min="60" max="999" value="60" placeholder="60"></label>
           <label>Data do comunicado ao sindicato <input name="dataComunicado" type="date"></label>
           <label>Divulgação do edital <input name="edital" type="date"></label>
@@ -138,6 +147,21 @@
 <dialog id="previsao">
   <div class="toolbar"><button id="imprimir">Imprimir / salvar em PDF</button><form method="dialog"><button class="secondary">Fechar</button></form></div>
   <article id="papel"></article>
+</dialog>
+<dialog id="quadro-cipa" aria-labelledby="titulo-quadro-cipa">
+  <h2 id="titulo-quadro-cipa">Quadro I da NR-05 · Dimensionamento da CIPA</h2>
+  <p>Vagas de titulares (efetivos) e suplentes por número de empregados do estabelecimento.</p>
+  <div class="tabela-dimensionamento" tabindex="0" role="region" aria-label="Tabela de dimensionamento">
+    <table>
+      <thead>
+        <tr><th rowspan="2" scope="col">Empregados</th><th colspan="2">Risco 1</th><th colspan="2">Risco 2</th><th colspan="2">Risco 3</th><th colspan="2">Risco 4</th></tr>
+        <tr><th>Tit.</th><th>Supl.</th><th>Tit.</th><th>Supl.</th><th>Tit.</th><th>Supl.</th><th>Tit.</th><th>Supl.</th></tr>
+      </thead>
+      <tbody id="corpo-quadro-cipa"></tbody>
+    </table>
+  </div>
+  <p><a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadoras/normas-regulamentadoras-vigentes/NR05atualizada2023.pdf" target="_blank" rel="noopener">Consultar a NR-05 oficial</a></p>
+  <form method="dialog"><button>Fechar</button></form>
 </dialog>
 </body>
 </html>

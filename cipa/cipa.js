@@ -1,3 +1,4 @@
+import { dimensionarCipa, montarQuadroCipa } from './dimensionamento.js';
 import { criarGestaoInscricoes } from './inscricoes-admin.js';
 import { prepararDocumento } from './documentos.js';
 
@@ -144,6 +145,26 @@ for (const nome of ['fimMandato', 'edital', 'votacao', 'prazoEditalDias', 'prazo
   dados.elements[nome].addEventListener('input', mostrarPrazosMandato);
 }
 
+function atualizarVagas() {
+  const { numeroEmpregados, grauRisco, vagasTitulares, vagasSuplentes } = dados.elements;
+  const vagas = dimensionarCipa(numeroEmpregados.valueAsNumber, Number(grauRisco.value));
+  const resultado = $('resultado-dimensionamento');
+  for (const [indice, campo] of [vagasTitulares, vagasSuplentes].entries()) {
+    if (vagas) campo.value = vagas[indice];
+    else if (campo.readOnly) campo.value = '';
+    campo.readOnly = Boolean(vagas);
+  }
+  resultado.hidden = !vagas;
+  resultado.textContent = vagas?.[0]
+    ? 'Vagas calculadas pelo Quadro I da NR-05.'
+    : 'Faixa sem vagas eletivas pelo Quadro I. Verifique o enquadramento para representante nomeado.';
+}
+
+dados.elements.numeroEmpregados.addEventListener('input', atualizarVagas);
+dados.elements.grauRisco.addEventListener('change', atualizarVagas);
+montarQuadroCipa($('corpo-quadro-cipa'));
+$('abrir-quadro-cipa').onclick = () => $('quadro-cipa').showModal();
+
 function abrir(id) {
   sugestaoPendente++;
   versao = id ? localStorage.getItem(prefixo + id) : null;
@@ -155,6 +176,9 @@ function abrir(id) {
   $('buscar').hidden = Boolean(versao);
   dados.reset();
   preencher(dados, processo);
+  dados.elements.vagasTitulares.readOnly = false;
+  dados.elements.vagasSuplentes.readOnly = false;
+  atualizarVagas();
   mostrarPrazosMandato();
   $('empresa').value = empresa?.nome ?? '';
   $('editor').hidden = false;

@@ -141,3 +141,11 @@ dialog::backdrop {background:#17333788}
 }
 
 .dados-sindicato {grid-column:1 / -1;margin:8px 0 0;padding-top:12px;border-top:1px solid #d8e4e1}
+
+.consulta-dimensionamento {display:flex;align-items:center;gap:8px}
+.consulta-dimensionamento p {margin:0;font-size:.85rem}
+#abrir-quadro-cipa {border-radius:50%;min-width:34px;padding:5px;font-weight:800}
+.tabela-dimensionamento {overflow:auto;margin-bottom:12px}
+.tabela-dimensionamento table {border-collapse:collapse;width:100%;min-width:550px}
+.tabela-dimensionamento th,.tabela-dimensionamento td {border:1px solid #aabfbc;padding:6px;text-align:center}
+.tabela-dimensionamento thead {background:#edf5f2}

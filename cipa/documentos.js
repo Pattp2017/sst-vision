@@ -114,7 +114,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       ['Votação secreta', localData],
       ['Divulgação do edital', data(edital)]
     ];
-    if (processo.vagasTitulares && processo.vagasSuplentes) {
+    if (Number(processo.vagasTitulares) > 0 && processo.vagasSuplentes) {
       dadosEdital.splice(1, 0, ['Vagas dos empregados',
         processo.vagasTitulares + ' titular(es) e ' + processo.vagasSuplentes + ' suplente(s).']);
     }
