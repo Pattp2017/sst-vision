@@ -186,20 +186,29 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   }
 
   if (modelo === 'cedula') {
-    for (let numero = 0; numero < 2; numero++) {
-      const cedula = elemento('section', '');
+    const folha = elemento('div', '');
+    folha.className = 'folha-cedulas';
+    for (let numero = 0; numero < 10; numero++) {
+      const cedula = elemento('section', '', folha);
       cedula.className = 'cedula';
-      logos(cedula, null);
       const cabecalho = elemento('div', '', cedula);
-      cabecalho.className = 'cedula-cabecalho';
-      elemento('h2', titulo[modelo], cabecalho);
-      elemento('p', identificacao, cabecalho);
+      cabecalho.className = 'termo-imagem-cabecalho cedula-cabecalho';
+      if (processo.logoEmpresa) {
+        cabecalho.classList.add('com-logo');
+        const logo = elemento('img', '', cabecalho);
+        logo.src = processo.logoEmpresa;
+        logo.alt = empresa.nome;
+      }
+      const titulos = elemento('div', '', cabecalho);
+      titulos.className = 'termo-imagem-titulos';
+      elemento('h2', titulo[modelo], titulos);
+      elemento('p', identificacao, titulos);
       elemento('p', 'Marque apenas um candidato.', cedula);
       const opcoes = elemento('ul', '', cedula);
       for (const candidato of candidatos) {
         const opcao = elemento('li', '', opcoes);
         elemento('span', '', opcao).className = 'quadrado-voto';
-        elemento('span', candidatoCompleto(candidato), opcao);
+        elemento('span', candidato.apelido ? candidato.nome + ' (' + candidato.apelido + ')' : candidato.nome, opcao);
       }
       if (processo.logoApoio) {
         const rodape = elemento('footer', '', cedula);
