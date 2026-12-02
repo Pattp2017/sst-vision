@@ -271,7 +271,7 @@ function abrir(id) {
   mostrarPrazosMandato();
   $('empresa').value = empresa?.nome ?? '';
   $('editor').hidden = false;
-  $('aviso-documento').hidden = true;
+  document.querySelectorAll('[data-aviso-documento]').forEach(aviso => { aviso.hidden = true; });
   cancelarEdicao();
   sugestaoReunioes.reset();
   const reunioes = processo.reunioesOrdinarias ?? [];
@@ -339,7 +339,7 @@ function mostrarClassificacao() {
 }
 
 function renderizar() {
-  for (const id of ['candidaturas', 'documentos', 'resultados', 'calendario-reunioes']) $(id).hidden = !versao;
+  for (const id of ['candidaturas', 'documentos', 'resultados', 'calendario-reunioes', 'documentos-finais']) $(id).hidden = !versao;
   if (!versao) return;
   const itens = [];
   const votos = [];
@@ -590,12 +590,12 @@ previaDocumento.addEventListener('close', () => {
   document.title = tituloPagina;
 });
 
-$('modelos').onclick = async evento => {
+async function abrirModelo(evento) {
   const botao = evento.target.closest('[data-modelo]');
   if (!botao) return;
   const modelo = botao.dataset.modelo;
   const atual = processo;
-  const aviso = $('aviso-documento');
+  const aviso = evento.currentTarget.parentElement.querySelector('[data-aviso-documento]');
   aviso.hidden = false;
   aviso.textContent = 'Preparando documento…';
   botao.disabled = true;
@@ -641,7 +641,8 @@ $('modelos').onclick = async evento => {
   } finally {
     botao.disabled = false;
   }
-};
+}
+for (const grupo of document.querySelectorAll('[data-modelos]')) grupo.addEventListener('click', abrirModelo);
 $('imprimir').onclick = () => window.print();
 const online = criarGestaoInscricoes({
   importar(inscricaoOnline) {
