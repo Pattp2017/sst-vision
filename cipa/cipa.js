@@ -40,7 +40,10 @@ function listar() {
     .map(chave => JSON.parse(localStorage.getItem(chave)))
     .sort((a, b) => b.ano - a.ano || a.empresa.nome.localeCompare(b.empresa.nome, 'pt-BR'));
   for (const item of registros) {
-    opcoes.push(new Option([item.empresa.nome, item.unidade, item.ano].filter(Boolean).join(' · '), item.id));
+    const empresa = item.empresa.nome.trim();
+    const unidade = item.unidade?.trim();
+    const unidadeDistinta = unidade && empresa.localeCompare(unidade, 'pt-BR', { sensitivity: 'base' }) !== 0;
+    opcoes.push(new Option([empresa, unidadeDistinta ? unidade : '', item.ano].filter(Boolean).join(' · '), item.id));
   }
   $('processos').replaceChildren(...opcoes);
   $('processos').value = versao ? processo.id : '';
