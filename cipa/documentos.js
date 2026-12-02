@@ -331,13 +331,15 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
       ['Votos nulos', nulos],
       ['Total de votos', total]
     ]);
+    const classificacao = classificarCandidatos({ ...processo, candidatos });
     elemento('h3', 'Classificação em ordem decrescente de votos');
-    tabelaAta(['Posição', 'Candidato(a)', 'Votos', 'Situação'], classificarCandidatos({ ...processo, candidatos })
+    tabelaAta(['Posição', 'Candidato(a)', 'Votos', 'Situação'], classificacao
       .map(({ nome, votos, posicao, situacao }) => [posicao ? posicao + 'º' : '—', nome, votos, situacao]));
     if (observacoes) elemento('p', observacoes);
-    if (composicao) {
-      elemento('h3', 'Representantes dos empregados');
-      elemento('p', composicao.empregados);
+    const eleitos = classificacao.filter(({ situacao }) => situacao === 'Titular' || situacao === 'Suplente');
+    if (eleitos.length) {
+      elemento('h3', 'Representantes eleitos dos empregados');
+      lista(eleitos.map(({ nome, situacao }) => nome + ' · ' + situacao));
     }
     const assinaturas = elemento('div', '');
     assinaturas.className = 'ata-apuracao-assinaturas';
