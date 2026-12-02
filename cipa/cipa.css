@@ -229,3 +229,8 @@ dialog::backdrop {background:#17333788}
   #papel .cedula .cipa-logo-empresa {max-height:6mm}
   #papel .cedula .cipa-documento-rodape img {height:3mm}
 }
+
+#papel .cronograma-cipa {margin-bottom:16px}
+#papel .cronograma-cipa th:first-child {width:36%}
+#papel .cronograma-cipa thead {background:#edf5f2}
+#papel .cronograma-nota {margin-bottom:8px;break-inside:avoid}

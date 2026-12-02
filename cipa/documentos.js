@@ -10,6 +10,7 @@ const candidatoCompleto = candidato => [
 export function prepararDocumento(destino, modelo, processo, candidatos) {
   let papel = destino;
   const titulo = {
+    cronograma: 'Cronograma da eleição da CIPA',
     inscricao: 'Ficha de inscrição de candidato',
     cartaz: 'Candidatos à eleição da CIPA',
     cedula: 'Cédula de votação',
@@ -226,6 +227,42 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
   const titulos = cabecalhoDocumento(papel);
   elemento('h2', titulo[modelo], titulos);
   elemento('p', identificacao, titulos);
+  if (modelo === 'cronograma') {
+    const { dataComunicado, fimDivulgacaoEdital, dataApuracaoPrevista, fimMandato,
+      prazoEditalDias, prazoSindicatoDias } = processo;
+    const faixa = (de, ate) => de && ate ? data(de) + ' a ' + data(ate) : data(de || ate);
+    const etapas = [
+      ['Comunicado ao sindicato', data(dataComunicado)],
+      ['Divulgação do edital', faixa(edital, fimDivulgacaoEdital)],
+      ['Inscrições', inicio && fim ? faixa(inicio, fim) : [inicio && 'Início: ' + data(inicio), fim && 'Fim: ' + data(fim)].filter(Boolean).join(' · ')],
+      ['Votação', votacao ? localData : ''],
+      ['Apuração prevista', data(dataApuracaoPrevista || votacao)],
+      ['Fim do mandato atual', data(fimMandato)],
+      ['Posse', data(posse)]
+    ];
+    const tabela = elemento('table', '');
+    tabela.className = 'presenca-votacao cronograma-cipa';
+    const cabecalho = elemento('tr', '', elemento('thead', '', tabela));
+    for (const texto of ['Etapa', 'Data ou período']) elemento('th', texto, cabecalho).scope = 'col';
+    const corpo = elemento('tbody', '', tabela);
+    for (const [etapa, valor] of etapas) {
+      const linha = elemento('tr', '', corpo);
+      elemento('th', etapa, linha).scope = 'row';
+      elemento('td', valor || 'A definir', linha);
+    }
+    elemento('h3', 'Entenda os períodos');
+    const orientacoes = [
+      'Sindicato: comunique o início do processo com antecedência e guarde a confirmação de entrega (NR-05, 5.5.1.1).' +
+        (prazoSindicatoDias ? ' Prazo cadastrado: ' + prazoSindicatoDias + ' dias corridos antes do fim do mandato.' : ''),
+      'Convocação e votação: se houver mandato em curso, a convocação deve ocorrer com pelo menos 60 dias de antecedência e a votação, com pelo menos 30 dias (5.5.1 e 5.5.3, “f”).' +
+        (Number(prazoEditalDias) > 60 ? ' Prazo cadastrado para o edital: ' + prazoEditalDias + ' dias corridos.' : ''),
+      'Inscrições: o período mínimo é de 15 dias corridos (5.5.3, “b”).',
+      'Apuração: confirme a participação mínima antes da contagem. Se houver prorrogação, a data prevista pode mudar (5.5.4 e 5.5.4.1).',
+      'Posse: em caso de renovação, ocorre no primeiro dia útil após o fim do mandato anterior (5.4.7).'
+    ];
+    for (const texto of orientacoes) elemento('p', texto).className = 'cronograma-nota';
+  }
+
   if (modelo === 'inscricao') {
     elemento('p', 'Nome: _____________________________________________________________\n\nCargo: _________________________ Setor: ___________________________\n\nApelido (opcional): __________________________________________________');
     elemento('p', 'Solicito minha inscrição como candidato(a) à representação dos empregados na CIPA.');
