@@ -233,8 +233,33 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
   papel = elemento('div', '');
   papel.className = 'cipa-documento';
   const titulos = cabecalhoDocumento(papel);
-  elemento('h2', titulo[modelo], titulos);
+  const tituloDocumento = modelo === 'relatorio-reuniao'
+    ? processo.reuniaoRelatorio.numero + 'ª reunião ordinária da CIPA'
+    : titulo[modelo];
+  elemento('h2', tituloDocumento, titulos);
   elemento('p', identificacao, titulos);
+  if (modelo === 'relatorio-reuniao') {
+    const reuniao = processo.reuniaoRelatorio;
+    function campoEditavel(rotulo, valor) {
+      elemento('h3', rotulo);
+      const campo = elemento('div', valor);
+      campo.className = 'relatorio-reuniao-editavel';
+      campo.contentEditable = 'plaintext-only';
+      campo.setAttribute('role', 'textbox');
+      campo.setAttribute('aria-label', rotulo);
+      campo.setAttribute('aria-multiline', 'true');
+    }
+    const dataReuniao = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' })
+      .format(new Date(reuniao.data));
+    campoEditavel('Abertura', `Em ${dataReuniao}, às ${reuniao.horario}, em ${reuniao.local}, realizou-se a ${reuniao.numero}ª reunião ordinária da Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA), gestão ${ano}.`);
+    campoEditavel('Coordenação e participantes', '');
+    campoEditavel('Pauta da reunião', reuniao.pauta);
+    campoEditavel('Deliberações', '');
+    campoEditavel('Encaminhamentos, responsáveis e prazos', '');
+    campoEditavel('Assuntos adicionais', '');
+    campoEditavel('Assinaturas', '');
+  }
+
   if (modelo === 'calendario-reunioes') {
     if (empresa.endereco) elemento('p', 'Endereço: ' + empresa.endereco);
     const reunioes = processo.reunioesOrdinarias.map((reuniao, indice) => ({ ...reuniao, etapa: String(indice + 1) }));

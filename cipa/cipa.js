@@ -256,6 +256,27 @@ function exibirReunioes(reunioes) {
       label.append(campo);
       linha.append(label);
     }
+    const gerar = document.createElement('button');
+    gerar.type = 'button';
+    gerar.className = 'secondary gerar-relatorio-reuniao';
+    gerar.textContent = 'Gerar relatório';
+    gerar.setAttribute('aria-label', 'Gerar relatório da ' + (indice + 1) + 'ª reunião ordinária');
+    gerar.onclick = () => {
+      const campo = nome => formularioReunioes.elements[nome + '-' + indice];
+      const dadosReuniao = Object.fromEntries(['data', 'horario', 'local', 'pauta']
+        .map(nome => [nome, campo(nome).value.trim()]));
+      if (!dadosReuniao.data || !dadosReuniao.horario || !dadosReuniao.local) {
+        avisoCalendario.textContent = 'Preencha a data, o horário e o local desta reunião.';
+        linha.querySelector('input:invalid')?.focus();
+        return;
+      }
+      prepararDocumento($('papel'), 'relatorio-reuniao', {
+        ...processo, reuniaoRelatorio: { ...dadosReuniao, numero: indice + 1 }
+      }, []);
+      abrirPrevia('relatorio-reuniao', 'Relatório da ' + (indice + 1) + 'ª reunião ordinária');
+      avisoCalendario.textContent = '';
+    };
+    linha.append(gerar);
     lista.append(linha);
   }
 }
@@ -630,6 +651,14 @@ previaDocumento.addEventListener('close', () => {
   document.title = tituloPagina;
 });
 
+function abrirPrevia(modelo, titulo) {
+  importarPresenca.hidden = modelo !== 'presenca';
+  formPresenca.hidden = true;
+  $('orientacao-relatorio-reuniao').hidden = modelo !== 'relatorio-reuniao';
+  previaDocumento.showModal();
+  document.title = titulo;
+}
+
 async function abrirModelo(evento) {
   const botao = evento.target.closest('[data-modelo]');
   if (!botao) return;
@@ -669,10 +698,7 @@ async function abrirModelo(evento) {
     }
     prepararDocumento($('papel'), modelo, dadosDocumento, candidatosOrdenados());
     aviso.hidden = true;
-    importarPresenca.hidden = modelo !== 'presenca';
-    formPresenca.hidden = true;
-    previaDocumento.showModal();
-    document.title = botao.textContent.trim();
+    abrirPrevia(modelo, botao.textContent.trim());
   } catch (erro) {
     if (processo === atual) {
       aviso.hidden = false;

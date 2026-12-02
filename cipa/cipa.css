@@ -267,3 +267,9 @@ dialog::backdrop {background:#17333788}
 #alertas-mandato {margin-top:16px;padding:12px;border-left:4px solid #b67908;background:#fff8e8}
 #alertas-mandato ul {margin:0;padding-left:20px}
 #alertas-mandato li + li {margin-top:8px}
+
+.gerar-relatorio-reuniao {justify-self:end;align-self:end}
+.relatorio-reuniao-editavel {min-height:2.2em;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:12px}
+@media screen {
+  .relatorio-reuniao-editavel {border:1px solid #aabfbc;border-radius:6px;padding:8px}
+}
