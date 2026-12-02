@@ -4,10 +4,6 @@ import { qrcode } from '../vendor/qrcode/qrcode.mjs';
 const simboloSst = new URL('./seguranca-do-trabalho.webp', import.meta.url).href;
 
 const data = valor => valor ? valor.split('-').reverse().join('/') : '';
-const candidatoCompleto = candidato => [
-  candidato.nome, candidato.cargo, candidato.apelido && 'Apelido: ' + candidato.apelido
-].filter(Boolean).join(' · ');
-
 export function urlFotoCandidato(valor) {
   if (typeof valor !== 'string' || !valor.trim()) return '';
   try {
@@ -360,7 +356,11 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
         foto.referrerPolicy = 'no-referrer';
         foto.src = url;
       }
-      elemento('strong', candidatoCompleto(candidato), cartao);
+      const dados = elemento('div', '', cartao);
+      dados.className = 'cartaz-candidato-dados';
+      elemento('strong', candidato.nome, dados).className = 'cartaz-candidato-nome';
+      if (candidato.cargo) elemento('span', candidato.cargo, dados);
+      if (candidato.apelido) elemento('span', 'Apelido: ' + candidato.apelido, dados);
     }
   }
   if (modelo === 'presenca') {
