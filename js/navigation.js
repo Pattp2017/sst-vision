@@ -15,6 +15,7 @@
     ['Treinamentos', 'treinamento/index.html', /^treinamento\//],
     ['EPIs', 'epis/index.html', /^epis\/(?!mapa-risco)/],
     ['CIPA', 'cipa/index.html', /^cipa\//],
+    ['CIPATR', 'cipatr/index.html', /^cipatr\//],
     ['Checklist', 'checklist/index.html', /^checklist\/(?!mapa-risco)/],
     ['Mapa de Risco', 'mapa-risco/index.html', /^(mapa-risco\/|(checklist|epis)\/mapa-risco)/]
   ];

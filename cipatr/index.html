@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIPATR | SST Vision</title>
+  <link rel="stylesheet" href="../css/navigation-layout.css">
+  <link rel="stylesheet" href="../cipa/cipa.css">
+  <script src="../js/navigation.js" defer></script>
+  <script src="../treinamento/supabase-config.js" defer></script>
+  <script type="module" src="cipatr.js"></script>
+</head>
+<body>
+<main id="cipa" class="sst-shared-workspace">
+  <header><h1>Eleição da CIPATR</h1><p>Os processos ficam salvos neste navegador.</p></header>
+  <section>
+    <div class="toolbar">
+      <label>Processo eleitoral <select id="processos"></select></label>
+      <button id="novo" type="button">Nova eleição</button>
+    </div>
+    <p id="aviso" role="status"></p>
+    <ul id="alertas" hidden></ul>
+  </section>
+  <div id="editor" hidden>
+    <section>
+      <h2>Dados e cronograma</h2>
+      <form id="buscar">
+        <label>Buscar empregador no cadastro <input name="consulta" minlength="2" required></label>
+        <button>Buscar empresa</button>
+      </form>
+      <label id="empresas-rotulo" hidden>Resultados da busca <select id="empresas"></select></label>
+      <form id="dados">
+        <div class="grid">
+          <label>Empregador rural <input name="empresa" required></label>
+          <label>Estabelecimento rural <input name="unidade"></label>
+          <label>CNPJ ou CAEPF <input name="registro"></label>
+          <label>Endereço do estabelecimento <input name="endereco"></label>
+          <label>Início da gestão (ano) <input name="ano" type="number" min="2000" max="2199" required></label>
+          <label>Empregados por prazo indeterminado <input name="empregados" type="number" min="0" required></label>
+          <label>Total de empregados para o quórum <input name="eleitores" type="number" min="1"></label>
+          <label>Fim do mandato anterior <input name="mandato" type="date"><small>Deixe em branco na primeira implantação.</small></label>
+          <label>Data em que atingiu o dimensionamento mínimo <input name="dimensionamento" type="date"></label>
+          <label>Constituição da comissão eleitoral <input name="comissao" type="date"></label>
+          <label>Divulgação do edital <input name="edital" type="date"></label>
+          <label>Sindicato da categoria profissional <input name="sindicato"></label>
+          <label>Envio do edital ao sindicato <input name="comunicado" type="date"></label>
+          <label>Início das inscrições <input name="inicio" type="date"></label>
+          <label>Fim das inscrições <input name="fim" type="date"></label>
+          <label>Local de inscrição <input name="inscricao"></label>
+          <label>Data da votação <input name="votacao" type="date"></label>
+          <label>Horário da votação <input name="horario"></label>
+          <label>Local da votação <input name="local"></label>
+          <label>Data da posse <input name="posse" type="date"></label>
+          <label>Fim previsto da gestão eleita <input name="fimGestao" type="date"></label>
+          <label>Logo do empregador <input name="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label>Logo do parceiro <input name="logoApoio" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        </div>
+        <p id="vagas" role="status"></p>
+        <details><summary>Consultar Quadro 2 da NR-31</summary><div id="quadro"></div><a id="norma" target="_blank" rel="noopener">Abrir NR-31 oficial</a></details>
+        <button>Salvar dados</button>
+      </form>
+      <ul id="prazos"></ul>
+    </section>
+    <section>
+      <h2>Candidatos</h2>
+      <form id="candidato">
+        <div class="grid">
+          <label>Nome <input name="nome" required></label>
+          <label>Apelido <input name="apelido"></label>
+          <label>Início no estabelecimento <input name="admissao" type="date"></label>
+        </div>
+        <button>Salvar candidato</button>
+        <button id="cancelar" type="button" class="secondary" hidden>Cancelar edição</button>
+      </form>
+      <ul id="candidatos"></ul>
+    </section>
+    <section>
+      <h2>Documentos da eleição</h2>
+      <div class="toolbar" id="documentos-iniciais"></div>
+    </section>
+    <section>
+      <h2>Apuração e posse</h2>
+      <form id="apuracao">
+        <div class="grid">
+          <label>Etapa <select name="etapa"><option value="1">Primeira votação</option><option value="2">Nova votação por falta de quórum</option></select></label>
+          <label>Comparecimento na primeira votação <input name="primeiraPresenca" type="number" min="0"></label>
+          <label>Data da nova votação <input name="novaVotacao" type="date"></label>
+          <label>Comparecimento na votação apurada <input name="presentes" type="number" min="0" required></label>
+          <label>Data da apuração <input name="data" type="date"></label>
+          <label>Horário da apuração <input name="horario" type="time"></label>
+          <label>Local da apuração <input name="local"></label>
+          <label>Votos em branco <input name="brancos" type="number" min="0"></label>
+          <label>Votos nulos <input name="nulos" type="number" min="0"></label>
+          <label>Representantes presentes na apuração <textarea name="acompanhantes"></textarea></label>
+        </div>
+        <div id="votos"></div>
+        <button>Salvar apuração</button>
+      </form>
+      <div id="resultado"></div>
+      <form id="composicao">
+        <div class="grid">
+          <label>Representantes do empregador (um por linha) <textarea name="indicados"></textarea></label>
+          <label>Coordenação do primeiro ano <input name="primeira"></label>
+          <label>Coordenação do segundo ano <input name="segunda"></label>
+          <label>Demais presentes na posse <textarea name="presentes"></textarea></label>
+        </div>
+        <button>Salvar composição</button>
+      </form>
+    </section>
+    <section>
+      <h2>Calendário bianual de reuniões ordinárias</h2>
+      <form id="calendario">
+        <div class="grid">
+          <label>Primeira reunião <input name="data" type="date" required></label>
+          <label>Horário padrão <input name="horario" type="time" required></label>
+          <label>Local padrão <input name="local" required></label>
+        </div>
+        <button>Gerar 12 reuniões bimestrais</button>
+      </form>
+      <form id="reunioes" hidden>
+        <div id="agenda"></div>
+        <button>Salvar calendário</button>
+      </form>
+    </section>
+    <section>
+      <h2>Atas, calendário e cronograma</h2>
+      <div class="toolbar" id="documentos-finais"></div>
+    </section>
+  </div>
+</main>
+<dialog id="impressao" aria-label="Prévia do documento">
+  <div class="toolbar">
+    <button id="imprimir" type="button">Imprimir / salvar em PDF</button>
+    <form method="dialog"><button class="secondary">Fechar</button></form>
+  </div>
+  <article id="papel" contenteditable="true" aria-label="Documento editável"></article>
+</dialog>
+</body>
+</html>
