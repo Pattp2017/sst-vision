@@ -20,6 +20,10 @@
       <button id="novo" type="button">Nova eleição</button>
     </div>
     <p id="aviso" role="status"></p>
+    <div id="alertas-mandato" hidden>
+      <h2>Alertas de renovação da CIPA</h2>
+      <ul id="lista-alertas-mandato"></ul>
+    </div>
   </section>
   <div id="editor" hidden>
     <section>
@@ -40,6 +44,7 @@
             <option value="">Selecione</option><option value="1">1</option><option value="2">2</option>
             <option value="3">3</option><option value="4">4</option>
           </select></label>
+          <label>Fim do mandato da gestão eleita <input name="fimGestaoEleita" type="date" min="1900-01-01" max="2199-12-31"><small>Opcional. Use para acompanhar a próxima renovação.</small></label>
           <label>Vagas de titulares dos empregados <input name="vagasTitulares" type="number" min="0"></label>
           <label>Vagas de suplentes dos empregados <input name="vagasSuplentes" type="number" min="0"></label>
           <div class="consulta-dimensionamento">

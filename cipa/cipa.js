@@ -49,10 +49,50 @@ function listar() {
   }
   $('processos').replaceChildren(...opcoes);
   $('processos').value = versao ? processo.id : '';
+  listarAlertasMandato(registros);
 }
 
 const diaEmMs = 86_400_000;
 const somarDias = (iso, dias) => new Date(Date.parse(iso) + dias * diaEmMs).toISOString().slice(0, 10);
+
+function listarAlertasMandato(registros) {
+  const hoje = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const formatar = iso => iso.split('-').reverse().join('/');
+  const alertas = new Map();
+  for (const item of registros) {
+    const fim = item.fimGestaoEleita || item.fimMandato;
+    if (!fim || !Number.isFinite(Date.parse(fim))) continue;
+    const unidade = item.unidade?.trim() || item.empresa.nome;
+    const chave = (item.empresa.id || item.empresa.nome) + '|' + unidade.toLocaleLowerCase('pt-BR');
+    if (alertas.get(chave)?.fim >= fim) continue;
+    const antecedencia = Math.max(60, Number(item.prazoEditalDias) || 0, Number(item.prazoSindicatoDias) || 0);
+    alertas.set(chave, { item, fim, limite: somarDias(fim, -antecedencia) });
+  }
+
+  const linhas = [...alertas.values()].sort((a, b) => a.limite.localeCompare(b.limite)).map(({ item, fim, limite }) => {
+    const dias = Math.round((Date.parse(limite) - Date.parse(hoje)) / diaEmMs);
+    let situacao = 'Prazo para iniciar atingido';
+    if (fim < hoje) situacao = 'Mandato encerrado';
+    else if (dias < 0) situacao = 'Prazo para iniciar já passou';
+    else if (dias > 0 && dias <= 15) situacao = 'Atenção: faltam ' + dias + (dias === 1 ? ' dia' : ' dias');
+    else if (dias > 15) situacao = 'Renovação prevista';
+    const linha = document.createElement('li');
+    const nome = [item.empresa.nome, item.unidade !== item.empresa.nome && item.unidade].filter(Boolean).join(' · ');
+    linha.append(nome + ' · ' + situacao + '. Iniciar até ' + formatar(limite) + ' · Fim do mandato em ' + formatar(fim) + '. ');
+    const abrirProcesso = document.createElement('button');
+    abrirProcesso.type = 'button';
+    abrirProcesso.className = 'secondary';
+    abrirProcesso.textContent = 'Abrir processo';
+    abrirProcesso.onclick = () => {
+      $('processos').value = item.id;
+      abrir(item.id);
+    };
+    linha.append(abrirProcesso);
+    return linha;
+  });
+  $('lista-alertas-mandato').replaceChildren(...linhas);
+  $('alertas-mandato').hidden = !linhas.length;
+}
 
 function diaUtil(data, passo, feriados) {
   while ([0, 6].includes(new Date(data).getUTCDay()) || feriados.has(data)) {
