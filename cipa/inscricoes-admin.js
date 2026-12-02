@@ -2,7 +2,6 @@ import { qrcode } from '../vendor/qrcode/qrcode.mjs';
 
 export function criarGestaoInscricoes({ importar, importada }) {
   const $ = id => document.getElementById(id);
-  const login = $('login-cipa');
   const gestao = $('gestao-inscricoes');
   const status = $('status-inscricoes');
   const lista = $('inscricoes-recebidas');
@@ -91,7 +90,6 @@ export function criarGestaoInscricoes({ importar, importada }) {
     processo = selecionado;
     const atual = ++versao;
     $('inscricoes-online').hidden = !processo;
-    login.hidden = true;
     gestao.hidden = true;
     exibirLink(null);
     lista.replaceChildren();
@@ -134,20 +132,6 @@ export function criarGestaoInscricoes({ importar, importada }) {
     };
   }
 
-  login.onsubmit = acao(login.querySelector('button'), async (_, atual) => {
-    const { email, senha } = Object.fromEntries(new FormData(login));
-    try {
-      receber(await cliente.auth.signInWithPassword({ email: email.trim(), password: senha }));
-      if (atual === versao) {
-        login.hidden = true;
-        gestao.hidden = false;
-        await publicarEleicao(processo, atual);
-      }
-    } finally {
-      login.elements.senha.value = '';
-    }
-  });
-
   async function publicarEleicao(eleicao, atual) {
     if (!eleicao.inicio || !eleicao.fim) throw new Error('Salve o início e o fim das inscrições antes de publicar.');
     const existente = await buscarEleicao(eleicao.id);
@@ -169,13 +153,7 @@ export function criarGestaoInscricoes({ importar, importada }) {
     if (!eleicao.inicio || !eleicao.fim) throw new Error('Salve o início e o fim das inscrições antes de gerar o link.');
     const { session } = receber(await cliente.auth.getSession());
     if (atual !== versao) return;
-    if (!session) {
-      login.hidden = false;
-      login.elements.email.focus();
-      status.textContent = 'Entre com a sua conta para gerar o link.';
-      return;
-    }
-    login.hidden = true;
+    if (!session) throw new Error('A geração do link precisa de uma sessão ativa no SST Vision.');
     gestao.hidden = false;
     await publicarEleicao(eleicao, atual);
   });
