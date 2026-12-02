@@ -8,6 +8,16 @@ const candidatoCompleto = candidato => [
   candidato.nome, candidato.cargo, candidato.apelido && 'Apelido: ' + candidato.apelido
 ].filter(Boolean).join(' · ');
 
+export function urlFotoCandidato(valor) {
+  if (typeof valor !== 'string' || !valor.trim()) return '';
+  try {
+    const url = new URL(valor.trim());
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
 export function prepararDocumento(destino, modelo, processo, candidatos) {
   let papel = destino;
   const titulo = {
@@ -339,7 +349,20 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
   }
   if (modelo === 'cartaz') {
     if (localData) elemento('p', 'Votação · ' + localData);
-    lista(candidatos.map(candidatoCompleto), papel, 'ol');
+    const grade = elemento('ul', '', papel);
+    grade.className = 'cartaz-candidatos';
+    for (const candidato of candidatos) {
+      const cartao = elemento('li', '', grade);
+      const url = urlFotoCandidato(candidato.fotoUrl);
+      if (url) {
+        const foto = elemento('img', '', cartao);
+        foto.alt = '';
+        foto.referrerPolicy = 'no-referrer';
+        foto.onerror = () => foto.remove();
+        foto.src = url;
+      }
+      elemento('strong', candidatoCompleto(candidato), cartao);
+    }
   }
   if (modelo === 'presenca') {
     elemento('p', 'Votação prevista · ' + localData);

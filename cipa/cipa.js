@@ -2,7 +2,7 @@ import { sugerirReunioes } from './calendario.js';
 import { classificarCandidatos } from './classificacao.js';
 import { dimensionarCipa, montarQuadroCipa } from './dimensionamento.js';
 import { criarGestaoInscricoes } from './inscricoes-admin.js';
-import { prepararDocumento } from './documentos.js';
+import { prepararDocumento, urlFotoCandidato } from './documentos.js';
 
 const $ = id => document.getElementById(id);
 const campos = form => Object.fromEntries(new FormData(form).entries().map(([nome, valor]) => [nome, valor.trim()]));
@@ -425,6 +425,22 @@ function renderizar() {
     item.textContent = [candidato.nome, candidato.cargo, candidato.apelido].filter(Boolean).join(' · ');
     if (inscritoPorLink(candidato)) {
       item.append(' · Inscrição por link');
+      const foto = document.createElement('button');
+      foto.type = 'button';
+      foto.className = 'secondary';
+      foto.textContent = 'Foto do cartaz';
+      foto.setAttribute('aria-label', 'Foto do cartaz de ' + candidato.nome);
+      foto.onclick = () => {
+        const link = prompt('Cole o link HTTPS direto da foto autorizada para o cartaz. Deixe em branco para remover.', candidato.fotoUrl || '');
+        if (link === null) return;
+        try {
+          const fotoUrl = validarFoto(link);
+          alterarCandidatos(processo.candidatos.map(item => item.id === candidato.id ? { ...item, fotoUrl } : item), false);
+        } catch (erro) {
+          avisar(erro.message);
+        }
+      };
+      item.append(foto);
     } else {
       const editar = document.createElement('button');
       editar.type = 'button';
@@ -581,9 +597,16 @@ $('limpar-logos').onclick = () => {
   }
 };
 
+function validarFoto(valor) {
+  const url = urlFotoCandidato(valor);
+  if (valor.trim() && !url) throw new Error('Informe um link HTTPS válido para a foto do cartaz.');
+  return url;
+}
+
 executar(inscricao, () => {
   const candidato = campos(inscricao);
   if (!candidato.nome || !candidato.cargo) throw new Error('Informe o nome e o cargo do candidato.');
+  candidato.fotoUrl = validarFoto(candidato.fotoUrl);
   const id = candidatoId ?? crypto.randomUUID();
   const anterior = processo.candidatos.find(item => item.id === id);
   if (anterior && inscritoPorLink(anterior)) throw new Error('A inscrição recebida por link não pode ser editada.');
