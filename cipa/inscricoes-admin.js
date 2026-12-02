@@ -1,3 +1,5 @@
+import { qrcode } from '../vendor/qrcode/qrcode.mjs';
+
 export function criarGestaoInscricoes({ importar, importada }) {
   const $ = id => document.getElementById(id);
   const login = $('login-cipa');
@@ -28,6 +30,18 @@ export function criarGestaoInscricoes({ importar, importada }) {
     campo.value = ativo ? link.href : '';
     campo.dataset.inicio = eleicao?.inicio_inscricoes ?? '';
     campo.dataset.fim = eleicao?.fim_inscricoes ?? '';
+    $('qr-inscricao-cipa').hidden = !ativo;
+    if (ativo) {
+      const codigo = qrcode(0, 'M');
+      codigo.addData(campo.value);
+      codigo.make();
+      const imagem = codigo.createDataURL(5, 20);
+      $('imagem-qr-cipa').src = imagem;
+      $('baixar-qr-cipa').href = imagem;
+    } else {
+      $('imagem-qr-cipa').removeAttribute('src');
+      $('baixar-qr-cipa').removeAttribute('href');
+    }
   }
 
   async function buscarEleicao(id) {
@@ -82,6 +96,7 @@ export function criarGestaoInscricoes({ importar, importada }) {
     exibirLink(null);
     lista.replaceChildren();
     status.textContent = '';
+    $('ativar-inscricoes').disabled = true;
     if (!processo) return;
     if (!window.supabase) {
       status.textContent = 'Não foi possível carregar o acesso ao Supabase. Recarregue a página.';
@@ -92,7 +107,8 @@ export function criarGestaoInscricoes({ importar, importada }) {
       cliente ??= window.supabase.createClient(url, anonKey);
       const { session } = receber(await cliente.auth.getSession());
       if (atual !== versao) return;
-      login.hidden = Boolean(session);
+      const publicar = $('ativar-inscricoes');
+      publicar.disabled = false;
       gestao.hidden = !session;
       if (session) await carregarInscricoes(await buscarEleicao(selecionado.id), atual);
     } catch (erro) {
@@ -122,14 +138,17 @@ export function criarGestaoInscricoes({ importar, importada }) {
     const { email, senha } = Object.fromEntries(new FormData(login));
     try {
       receber(await cliente.auth.signInWithPassword({ email: email.trim(), password: senha }));
-      if (atual === versao) await abrir(processo);
+      if (atual === versao) {
+        login.hidden = true;
+        gestao.hidden = false;
+        await publicarEleicao(processo, atual);
+      }
     } finally {
       login.elements.senha.value = '';
     }
   });
 
-  const publicar = $('ativar-inscricoes');
-  publicar.onclick = acao(publicar, async (eleicao, atual) => {
+  async function publicarEleicao(eleicao, atual) {
     if (!eleicao.inicio || !eleicao.fim) throw new Error('Salve o início e o fim das inscrições antes de publicar.');
     const existente = await buscarEleicao(eleicao.id);
     if (atual !== versao) return;
@@ -143,6 +162,22 @@ export function criarGestaoInscricoes({ importar, importada }) {
     if (existente) receber(await cliente.from('cipa_eleicoes').update(dados).eq('id', eleicao.id));
     else receber(await cliente.from('cipa_eleicoes').insert({ ...dados, id: eleicao.id, empresa_id: eleicao.empresa.id }));
     await carregarInscricoes(await buscarEleicao(eleicao.id), atual);
+  }
+
+  const publicar = $('ativar-inscricoes');
+  publicar.onclick = acao(publicar, async (eleicao, atual) => {
+    if (!eleicao.inicio || !eleicao.fim) throw new Error('Salve o início e o fim das inscrições antes de gerar o link.');
+    const { session } = receber(await cliente.auth.getSession());
+    if (atual !== versao) return;
+    if (!session) {
+      login.hidden = false;
+      login.elements.email.focus();
+      status.textContent = 'Entre com a sua conta para gerar o link.';
+      return;
+    }
+    login.hidden = true;
+    gestao.hidden = false;
+    await publicarEleicao(eleicao, atual);
   });
 
   const desativar = $('desativar-inscricoes');

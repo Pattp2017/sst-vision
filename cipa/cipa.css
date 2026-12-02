@@ -176,3 +176,5 @@ dialog::backdrop {background:#17333788}
   #papel .cedula-rodape {margin-top:.5mm}
   #papel .cedula-rodape img {height:3mm}
 }
+
+#qr-inscricao-cipa {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
