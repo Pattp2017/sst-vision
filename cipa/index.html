@@ -109,6 +109,7 @@
       <p>Confira os dados antes de imprimir ou salvar em PDF.</p>
       <p id="aviso-documento" role="status" hidden></p>
       <div id="modelos" class="toolbar">
+        <button type="button" data-modelo="calendario-reunioes">Calendário de reuniões ordinárias</button>
         <button type="button" data-modelo="cronograma">Cronograma</button>
         <button data-modelo="edital">Edital</button>
         <button data-modelo="sindicato">Comunicado ao sindicato</button>
@@ -120,6 +121,23 @@
         <button data-modelo="apuracao">Ata de apuração</button>
         <button data-modelo="posse">Ata de instalação e posse</button>
       </div>
+    </section>
+    <section id="calendario-reunioes" hidden>
+      <h2>Calendário de reuniões ordinárias</h2>
+      <form id="sugestao-reunioes">
+        <div class="grid">
+          <label>Data da primeira reunião <input id="primeira-reuniao" type="date" required></label>
+          <label>Quantidade de reuniões <input id="quantidade-reunioes" type="number" min="1" max="12" value="12" required></label>
+          <label>Horário padrão <input id="horario-reunioes" type="time" required></label>
+          <label>Local padrão <input id="local-reunioes" maxlength="180" required></label>
+        </div>
+        <button>Gerar datas e pautas sugeridas</button>
+      </form>
+      <form id="salvar-reunioes" hidden>
+        <div id="reunioes-ordinarias"></div>
+        <button>Salvar calendário</button>
+      </form>
+      <p id="aviso-calendario" role="status"></p>
     </section>
     <section id="resultados" hidden>
       <h2>Apuração e posse</h2>

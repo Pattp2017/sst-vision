@@ -1,3 +1,4 @@
+import { sugerirReunioes } from './calendario.js';
 import { classificarCandidatos } from './classificacao.js';
 import { dimensionarCipa, montarQuadroCipa } from './dimensionamento.js';
 import { criarGestaoInscricoes } from './inscricoes-admin.js';
@@ -188,6 +189,69 @@ dados.elements.grauRisco.addEventListener('change', atualizarVagas);
 montarQuadroCipa($('corpo-quadro-cipa'));
 $('abrir-quadro-cipa').onclick = () => $('quadro-cipa').showModal();
 
+const formularioReunioes = $('salvar-reunioes');
+const sugestaoReunioes = $('sugestao-reunioes');
+const avisoCalendario = $('aviso-calendario');
+
+function exibirReunioes(reunioes) {
+  const lista = $('reunioes-ordinarias');
+  lista.replaceChildren();
+  formularioReunioes.hidden = !reunioes.length;
+  for (const [indice, reuniao] of reunioes.entries()) {
+    const linha = document.createElement('fieldset');
+    linha.className = 'grid';
+    const legenda = document.createElement('legend');
+    legenda.textContent = (indice + 1) + 'ª reunião ordinária';
+    linha.append(legenda);
+    for (const [nome, rotulo, tipo] of [['data', 'Data', 'date'], ['horario', 'Horário', 'time'],
+      ['local', 'Local', 'text'], ['pauta', 'Assuntos da reunião', 'textarea']]) {
+      const label = document.createElement('label');
+      label.textContent = rotulo;
+      const campo = document.createElement(tipo === 'textarea' ? 'textarea' : 'input');
+      if (tipo !== 'textarea') campo.type = tipo;
+      campo.name = nome + '-' + indice;
+      campo.value = reuniao[nome] ?? '';
+      campo.required = nome !== 'pauta';
+      if (nome === 'local' || nome === 'pauta') campo.maxLength = nome === 'local' ? 180 : 1000;
+      label.append(campo);
+      linha.append(label);
+    }
+    lista.append(linha);
+  }
+}
+
+sugestaoReunioes.onsubmit = evento => {
+  evento.preventDefault();
+  const local = $('local-reunioes').value.trim();
+  if (!local) {
+    avisoCalendario.textContent = 'Informe o local padrão das reuniões.';
+    return;
+  }
+  if (!formularioReunioes.hidden && !confirm('Substituir as datas e pautas que estão no formulário?')) return;
+  exibirReunioes(sugerirReunioes($('primeira-reuniao').value, $('quantidade-reunioes').valueAsNumber,
+    $('horario-reunioes').value, local));
+  avisoCalendario.textContent = 'Confira as datas e pautas e salve o calendário.';
+};
+
+formularioReunioes.onsubmit = evento => {
+  evento.preventDefault();
+  const valores = campos(formularioReunioes);
+  const reunioes = [...$('reunioes-ordinarias').children].map((_, indice) =>
+    Object.fromEntries(['data', 'horario', 'local', 'pauta'].map(nome => [nome, valores[nome + '-' + indice]])));
+  if (reunioes.some((reuniao, indice) => !reuniao.local ||
+      (processo.posse && reuniao.data < processo.posse) ||
+      (indice > 0 && reuniao.data <= reunioes[indice - 1].data))) {
+    avisoCalendario.textContent = 'Confira os locais e coloque as reuniões em ordem de data, a partir da posse.';
+    return;
+  }
+  try {
+    salvar({ reunioesOrdinarias: reunioes }, 'Calendário salvo.');
+    avisoCalendario.textContent = 'Calendário salvo.';
+  } catch (erro) {
+    avisoCalendario.textContent = erro.message;
+  }
+};
+
 function abrir(id) {
   sugestaoPendente++;
   versao = id ? localStorage.getItem(prefixo + id) : null;
@@ -209,6 +273,15 @@ function abrir(id) {
   $('editor').hidden = false;
   $('aviso-documento').hidden = true;
   cancelarEdicao();
+  sugestaoReunioes.reset();
+  const reunioes = processo.reunioesOrdinarias ?? [];
+  const primeira = reunioes[0];
+  $('primeira-reuniao').value = primeira?.data ?? '';
+  $('horario-reunioes').value = primeira?.horario ?? '';
+  $('local-reunioes').value = primeira?.local ?? processo.composicao?.localPosse ?? '';
+  if (reunioes.length) $('quantidade-reunioes').value = reunioes.length;
+  avisoCalendario.textContent = '';
+  exibirReunioes(reunioes);
   renderizar();
   online.abrir(versao ? processo : null);
   avisar('');
@@ -266,7 +339,7 @@ function mostrarClassificacao() {
 }
 
 function renderizar() {
-  for (const id of ['candidaturas', 'documentos', 'resultados']) $(id).hidden = !versao;
+  for (const id of ['candidaturas', 'documentos', 'resultados', 'calendario-reunioes']) $(id).hidden = !versao;
   if (!versao) return;
   const itens = [];
   const votos = [];
@@ -528,7 +601,7 @@ $('modelos').onclick = async evento => {
   botao.disabled = true;
   try {
     let dadosDocumento = atual;
-    if ((['apuracao', 'posse'].includes(modelo) || (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco'))) && atual.empresa.id) {
+    if ((['apuracao', 'posse', 'calendario-reunioes'].includes(modelo) || (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco'))) && atual.empresa.id) {
       const consulta = new URLSearchParams({
         select: 'endereco,telefone',
         id: 'eq.' + atual.empresa.id

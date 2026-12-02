@@ -11,6 +11,7 @@ const candidatoCompleto = candidato => [
 export function prepararDocumento(destino, modelo, processo, candidatos) {
   let papel = destino;
   const titulo = {
+    'calendario-reunioes': 'Calendário de reuniões ordinárias da CIPA',
     cronograma: 'Cronograma da eleição da CIPA',
     inscricao: 'Ficha de inscrição de candidato',
     cartaz: 'Candidatos à eleição da CIPA',
@@ -49,6 +50,7 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
   }
   if (['cartaz', 'cedula', 'termo-imagem'].includes(modelo)) exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
   const totalEmpregados = Number(processo.numeroEmpregados);
+  if (modelo === 'calendario-reunioes') exigir(processo.reunioesOrdinarias?.length, 'Gere e salve o calendário de reuniões primeiro.');
   if (modelo === 'presenca') {
     exigir(votacao && local, 'Salve a data e o local da votação.');
     exigir(Number.isSafeInteger(totalEmpregados) && totalEmpregados > 0,
@@ -233,6 +235,37 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
   const titulos = cabecalhoDocumento(papel);
   elemento('h2', titulo[modelo], titulos);
   elemento('p', identificacao, titulos);
+  if (modelo === 'calendario-reunioes') {
+    if (empresa.endereco) elemento('p', 'Endereço: ' + empresa.endereco);
+    const reunioes = processo.reunioesOrdinarias.map((reuniao, indice) => ({ ...reuniao, etapa: String(indice + 1) }));
+    if (posse) reunioes.unshift({ etapa: 'Posse', data: posse, horario: composicao?.horaPosse, local: composicao?.localPosse });
+    const formato = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit',
+      month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+    const tabela = elemento('table', '');
+    tabela.className = 'presenca-votacao tabela-reunioes-cipa';
+    const cabecalho = elemento('tr', '', elemento('thead', '', tabela));
+    for (const rotulo of ['Nº', 'Data', 'Horário', 'Local', 'Pauta prevista']) elemento('th', rotulo, cabecalho).scope = 'col';
+    const corpo = elemento('tbody', '', tabela);
+    for (const reuniao of reunioes) {
+      const linha = elemento('tr', '', corpo);
+      for (const valor of [reuniao.etapa, formato.format(new Date(reuniao.data)), reuniao.horario || '—',
+        reuniao.local || '—', reuniao.pauta || '—']) elemento('td', valor, linha);
+    }
+    elemento('h3', 'Ciência do calendário');
+    elemento('p', 'Declaro que recebi uma cópia e estou ciente das datas previstas para as reuniões ordinárias.');
+    const ciencia = elemento('table', '');
+    ciencia.className = 'presenca-votacao ciencia-reunioes-cipa';
+    const colunas = elemento('tr', '', elemento('thead', '', ciencia));
+    for (const rotulo of ['Nome', 'Assinatura']) elemento('th', rotulo, colunas).scope = 'col';
+    const assinaturas = elemento('tbody', '', ciencia);
+    const quantidade = Math.max(4, 2 * (Number(processo.vagasTitulares || 0) + Number(processo.vagasSuplentes || 0)));
+    for (let indice = 0; indice < quantidade; indice++) {
+      const linha = elemento('tr', '', assinaturas);
+      elemento('td', '', linha);
+      elemento('td', '', linha);
+    }
+  }
+
   if (modelo === 'cronograma') {
     const { dataComunicado, fimDivulgacaoEdital, dataApuracaoPrevista, fimMandato,
       prazoEditalDias, prazoSindicatoDias } = processo;

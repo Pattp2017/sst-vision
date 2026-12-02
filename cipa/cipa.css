@@ -254,3 +254,12 @@ dialog::backdrop {background:#17333788}
 
 #papel .ata-posse-assinaturas th {width:30%}
 #papel .ata-posse-assinaturas th:first-child {width:40%}
+
+#reunioes-ordinarias fieldset {border:1px solid #d8e4e1;border-radius:8px;margin:8px 0;padding:10px;min-width:0}
+#papel .tabela-reunioes-cipa {margin-bottom:16px}
+#papel .tabela-reunioes-cipa th:first-child {width:7%}
+#papel .tabela-reunioes-cipa th:nth-child(2) {width:23%}
+#papel .tabela-reunioes-cipa th:nth-child(3) {width:12%}
+#papel .tabela-reunioes-cipa th:nth-child(4) {width:20%}
+#papel .tabela-reunioes-cipa td {height:auto;white-space:pre-line}
+#papel .ciencia-reunioes-cipa th {width:50%}
