@@ -1,7 +1,10 @@
 const $ = id => document.getElementById(id);
 const form = $('inscricao');
 const estado = $('estado');
-const token = new URLSearchParams(location.hash.slice(1)).get('token');
+const parametros = new URLSearchParams(location.hash.slice(1));
+const codigoTeste = parametros.get('teste');
+const teste = codigoTeste !== null;
+const token = teste ? codigoTeste : parametros.get('token');
 const formatoData = { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' };
 let solicitacao;
 let dadosAnteriores;
@@ -26,6 +29,13 @@ async function iniciar() {
     if (!token || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(token)) {
       throw new Error('Link de inscrição inválido.');
     }
+    if (teste) {
+      $('eleicao').textContent = 'Modo de teste';
+      $('eleicao').hidden = false;
+      estado.textContent = 'Use dados fictícios. O envio será guardado apenas no banco de testes.';
+      form.hidden = false;
+      return;
+    }
     const eleicao = await chamar('cipa_formulario_inscricao', { p_token: token });
     if (!eleicao) throw new Error('Link de inscrição inválido.');
     $('eleicao').textContent = [eleicao.empresa, eleicao.unidade, 'Gestão ' + eleicao.ano_gestao].filter(Boolean).join(' · ');
@@ -47,15 +57,17 @@ form.onsubmit = async evento => {
   if (conteudo !== dadosAnteriores) solicitacao = crypto.randomUUID();
   dadosAnteriores = conteudo;
   try {
-    const recibo = await chamar('cipa_enviar_inscricao', { p_token: token, p_solicitacao: solicitacao, ...campos });
+    const operacao = teste ? 'cipa_enviar_inscricao_teste' : 'cipa_enviar_inscricao';
+    const recibo = await chamar(operacao, { p_token: token, p_solicitacao: solicitacao, ...campos });
     $('comprovante').textContent = [
+      ...(teste ? ['COMPROVANTE DE TESTE'] : []),
       'Nome: ' + campos.p_nome,
       'Data: ' + new Date(recibo.inscrito_em).toLocaleString('pt-BR', formatoData),
       'Protocolo: ' + recibo.protocolo
     ].join('\n');
     $('recibo').hidden = false;
     form.hidden = true;
-    estado.textContent = 'Inscrição recebida.';
+    estado.textContent = teste ? 'Inscrição de teste gravada.' : 'Inscrição recebida.';
   } catch (erro) {
     estado.textContent = erro.message;
   } finally {

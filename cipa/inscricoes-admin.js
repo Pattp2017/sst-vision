@@ -22,11 +22,15 @@ export function criarGestaoInscricoes({ importar, importada }) {
     const ativo = Boolean(eleicao?.inscricoes_habilitadas);
     $('campo-link-cipa').hidden = !ativo;
     $('copiar-link-cipa').hidden = !ativo;
-    $('desativar-inscricoes').hidden = !ativo;
+    const teste = Boolean(eleicao?.codigo_teste);
+    $('desativar-inscricoes').hidden = !ativo || teste;
     const link = new URL('./inscricao.html', location.href);
-    link.hash = new URLSearchParams({ token: eleicao?.token_inscricao ?? '' }).toString();
+    link.hash = new URLSearchParams(teste
+      ? { teste: eleicao.codigo_teste }
+      : { token: eleicao?.token_inscricao ?? '' }).toString();
     const campo = $('link-cipa');
     campo.value = ativo ? link.href : '';
+    campo.dataset.teste = teste ? '1' : '';
     campo.dataset.inicio = eleicao?.inicio_inscricoes ?? '';
     campo.dataset.fim = eleicao?.fim_inscricoes ?? '';
     $('qr-inscricao-cipa').hidden = !ativo;
@@ -94,12 +98,10 @@ export function criarGestaoInscricoes({ importar, importada }) {
     exibirLink(null);
     lista.replaceChildren();
     status.textContent = '';
-    $('ativar-inscricoes').disabled = true;
+    $('ativar-inscricoes').disabled = !processo;
+    $('atualizar-inscricoes').hidden = true;
     if (!processo) return;
-    if (!window.supabase) {
-      status.textContent = 'Não foi possível carregar o acesso ao Supabase. Recarregue a página.';
-      return;
-    }
+    if (!window.supabase) return;
     try {
       const { url, anonKey } = window.SUPABASE_CONFIG;
       cliente ??= window.supabase.createClient(url, anonKey);
@@ -108,6 +110,7 @@ export function criarGestaoInscricoes({ importar, importada }) {
       const publicar = $('ativar-inscricoes');
       publicar.disabled = false;
       gestao.hidden = !session;
+      $('atualizar-inscricoes').hidden = !session;
       if (session) await carregarInscricoes(await buscarEleicao(selecionado.id), atual);
     } catch (erro) {
       if (atual === versao) status.textContent = erro.message;
@@ -150,11 +153,16 @@ export function criarGestaoInscricoes({ importar, importada }) {
 
   const publicar = $('ativar-inscricoes');
   publicar.onclick = acao(publicar, async (eleicao, atual) => {
-    if (!eleicao.inicio || !eleicao.fim) throw new Error('Salve o início e o fim das inscrições antes de gerar o link.');
-    const { session } = receber(await cliente.auth.getSession());
+    const { session } = cliente ? receber(await cliente.auth.getSession()) : {};
     if (atual !== versao) return;
-    if (!session) throw new Error('A geração do link precisa de uma sessão ativa no SST Vision.');
     gestao.hidden = false;
+    $('atualizar-inscricoes').hidden = !session;
+    if (!session) {
+      lista.replaceChildren();
+      exibirLink({ inscricoes_habilitadas: true, codigo_teste: crypto.randomUUID() });
+      status.textContent = 'Link de teste gerado. Use dados fictícios no formulário.';
+      return;
+    }
     await publicarEleicao(eleicao, atual);
   });
 

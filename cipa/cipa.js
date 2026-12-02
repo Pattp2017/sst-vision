@@ -480,7 +480,7 @@ $('modelos').onclick = async evento => {
     if (processo !== atual || $('editor').hidden) return;
     if (modelo === 'edital') {
       const link = $('link-cipa');
-      if (link.dataset.inicio === atual.inicio && link.dataset.fim === atual.fim) {
+      if (!link.dataset.teste && link.dataset.inicio === atual.inicio && link.dataset.fim === atual.fim) {
         dadosDocumento = { ...atual, linkEdital: link.value };
       }
     }
