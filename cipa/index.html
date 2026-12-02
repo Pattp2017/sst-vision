@@ -118,7 +118,7 @@
         <button data-modelo="cedula">Cédulas</button>
         <button data-modelo="presenca">Lista de presença da votação</button>
         <button data-modelo="apuracao">Ata de apuração</button>
-        <button data-modelo="posse">Ata de posse</button>
+        <button data-modelo="posse">Ata de instalação e posse</button>
       </div>
     </section>
     <section id="resultados" hidden>
@@ -151,8 +151,19 @@
         <ul id="lista-classificacao-cipa"></ul>
       </div>
       <form id="composicao">
-        <label>Representantes dos empregados (nome e função na comissão) <textarea name="empregados" maxlength="4000" required></textarea></label>
-        <label>Representantes do empregador (nome e função na comissão) <textarea name="empregador" maxlength="4000" required></textarea></label>
+        <h3>Dados de instalação e posse</h3>
+        <p>Os representantes dos empregados são preenchidos a partir da apuração.</p>
+        <div class="grid">
+          <label>Titulares indicados pela empresa <textarea name="titularesEmpresa" maxlength="4000" placeholder="Um nome por linha"></textarea></label>
+          <label>Suplentes indicados pela empresa <textarea name="suplentesEmpresa" maxlength="4000" placeholder="Um nome por linha"></textarea></label>
+          <label>Cidade/UF da posse <input name="cidadePosse" maxlength="120"></label>
+          <label>Horário da posse <input name="horaPosse" type="time"></label>
+          <label>Local da posse <input name="localPosse" maxlength="180"></label>
+          <label>Presidente da CIPA <input name="presidenteCipa" maxlength="160"></label>
+          <label>Vice-presidente da CIPA <input name="viceCipa" maxlength="160"></label>
+          <label>Secretário(a) da reunião de posse <input name="secretarioPosse" maxlength="160"></label>
+        </div>
+        <label>Deliberações e encaminhamentos <textarea name="observacoesPosse" maxlength="3000" placeholder="Ex.: entrega do calendário anual de reuniões, se realizada."></textarea></label>
         <button>Salvar composição</button>
       </form>
     </section>

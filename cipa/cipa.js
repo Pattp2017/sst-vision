@@ -470,8 +470,10 @@ executar(apuracao, () => {
 executar(composicao, () => {
   if (!processo.apuracao) throw new Error('Salve a apuração antes de registrar a composição.');
   const valores = campos(composicao);
-  if (!valores.empregados || !valores.empregador) throw new Error('Preencha os dois grupos de representantes.');
-  salvar({ composicao: valores }, 'Composição salva.');
+  if (!valores.titularesEmpresa && !valores.suplentesEmpresa) {
+    throw new Error('Informe os representantes indicados pela empresa.');
+  }
+  salvar({ composicao: { ...processo.composicao, ...valores } }, 'Composição salva.');
 });
 
 const tituloPagina = document.title;
@@ -526,7 +528,7 @@ $('modelos').onclick = async evento => {
   botao.disabled = true;
   try {
     let dadosDocumento = atual;
-    if ((modelo === 'apuracao' || (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco'))) && atual.empresa.id) {
+    if ((['apuracao', 'posse'].includes(modelo) || (modelo === 'sindicato' && !Object.hasOwn(atual.empresa, 'endereco'))) && atual.empresa.id) {
       const consulta = new URLSearchParams({
         select: 'endereco,telefone',
         id: 'eq.' + atual.empresa.id

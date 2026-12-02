@@ -247,3 +247,7 @@ dialog::backdrop {background:#17333788}
   #papel .cedula-nome {font-size:10pt}
   #papel .cedula li {padding:.25mm 0}
 }
+
+.ata-posse-data {text-align:right}
+#papel .ata-posse-tabela {margin-bottom:14px}
+#papel .ata-posse-tabela th {width:50%;background:#edf5f2}
