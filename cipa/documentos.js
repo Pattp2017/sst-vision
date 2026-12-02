@@ -48,7 +48,12 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
       'Salve a divulgação do edital, as informações de inscrição e as informações da votação.');
   }
   if (['cartaz', 'cedula', 'termo-imagem'].includes(modelo)) exigir(candidatos.length, 'Cadastre os candidatos antes de gerar o documento.');
-  if (modelo === 'presenca') exigir(votacao && local, 'Salve a data e o local da votação.');
+  const totalEmpregados = Number(processo.numeroEmpregados);
+  if (modelo === 'presenca') {
+    exigir(votacao && local, 'Salve a data e o local da votação.');
+    exigir(Number.isSafeInteger(totalEmpregados) && totalEmpregados > 0,
+      'Informe e salve o número de empregados do estabelecimento para gerar a lista de presença.');
+  }
   if (modelo === 'apuracao') exigir(apuracao && votacao, 'Salve a data da votação e a apuração antes de gerar a ata.');
   if (modelo === 'posse') exigir(posse && composicao, 'Salve a data da posse e a composição antes de gerar a ata.');
 
@@ -289,7 +294,7 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
       coluna.scope = 'col';
     }
     const corpo = elemento('tbody', '', tabela);
-    for (let linha = 1; linha <= 20; linha++) {
+    for (let linha = 1; linha <= totalEmpregados; linha++) {
       const registro = elemento('tr', '', corpo);
       for (const valor of [String(linha), '', '']) elemento('td', valor, registro);
     }
