@@ -199,17 +199,19 @@ dialog::backdrop {background:#17333788}
 #papel .cipa-logo-empresa {grid-column:1;grid-row:1;max-width:100%;max-height:60px}
 .cipa-documento-titulos {grid-column:2;grid-row:1;text-align:center;font-weight:700}
 .cipa-documento-titulos > :last-child {margin-bottom:0}
-.cipa-simbolo-sst {
+#papel .cipa-simbolo-sst {
   grid-column:3;
   grid-row:1;
   justify-self:end;
-  color:#086347;
-  font-size:.7em;
-  font-weight:800;
-  text-align:center;
-  line-height:1;
+  width:48px;
+  max-width:100%;
+  height:auto;
 }
-.cipa-simbolo-sst::before {content:"✚";display:block;font-size:2.1em;margin-bottom:2px}
+#papel .cedula .cipa-simbolo-sst {width:25px}
+@media print {
+  #papel .cedula .cipa-simbolo-sst {width:6mm}
+  #papel .termo-imagem-cipa .cipa-simbolo-sst {width:11mm}
+}
 .cipa-documento-rodape {display:flex;justify-content:flex-end;margin-top:auto;padding-top:8px;break-inside:avoid}
 #papel .cipa-documento-rodape img {max-width:76px;max-height:34px}
 #papel .cedula .cipa-documento-cabecalho {margin-bottom:4px}

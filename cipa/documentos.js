@@ -1,5 +1,7 @@
 import { qrcode } from '../vendor/qrcode/qrcode.mjs';
 
+const simboloSst = new URL('./seguranca-do-trabalho.webp', import.meta.url).href;
+
 const data = valor => valor ? valor.split('-').reverse().join('/') : '';
 const candidatoCompleto = candidato => [
   candidato.nome, candidato.cargo, candidato.apelido && 'Apelido: ' + candidato.apelido
@@ -60,9 +62,10 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     }
     const titulos = elemento('div', '', cabecalho);
     titulos.className = 'cipa-documento-titulos';
-    const simbolo = elemento('span', 'SST', cabecalho);
+    const simbolo = elemento('img', '', cabecalho);
     simbolo.className = 'cipa-simbolo-sst';
-    simbolo.setAttribute('aria-label', 'Segurança e Saúde no Trabalho');
+    simbolo.src = simboloSst;
+    simbolo.alt = 'Segurança do Trabalho';
     return titulos;
   }
 
