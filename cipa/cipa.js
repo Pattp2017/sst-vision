@@ -425,22 +425,6 @@ function renderizar() {
     item.textContent = [candidato.nome, candidato.cargo, candidato.apelido].filter(Boolean).join(' · ');
     if (inscritoPorLink(candidato)) {
       item.append(' · Inscrição por link');
-      const foto = document.createElement('button');
-      foto.type = 'button';
-      foto.className = 'secondary';
-      foto.textContent = 'Foto do cartaz';
-      foto.setAttribute('aria-label', 'Foto do cartaz de ' + candidato.nome);
-      foto.onclick = () => {
-        const link = prompt('Cole o link HTTPS direto da foto autorizada para o cartaz. Deixe em branco para remover.', candidato.fotoUrl || '');
-        if (link === null) return;
-        try {
-          const fotoUrl = validarFoto(link);
-          alterarCandidatos(processo.candidatos.map(item => item.id === candidato.id ? { ...item, fotoUrl } : item), false);
-        } catch (erro) {
-          avisar(erro.message);
-        }
-      };
-      item.append(foto);
     } else {
       const editar = document.createElement('button');
       editar.type = 'button';
@@ -456,6 +440,14 @@ function renderizar() {
       };
       item.append(editar);
     }
+
+    const foto = document.createElement('button');
+    foto.type = 'button';
+    foto.className = 'secondary';
+    foto.textContent = 'Foto do cartaz';
+    foto.setAttribute('aria-label', 'Foto do cartaz de ' + candidato.nome);
+    foto.onclick = () => abrirFotoCandidato(candidato);
+    item.append(foto);
 
     const excluir = document.createElement('button');
     excluir.type = 'button';
@@ -610,7 +602,7 @@ executar(inscricao, () => {
   const id = candidatoId ?? crypto.randomUUID();
   const anterior = processo.candidatos.find(item => item.id === id);
   if (anterior && inscritoPorLink(anterior)) throw new Error('A inscrição recebida por link não pode ser editada.');
-  const candidatos = [...processo.candidatos.filter(item => item.id !== id), { ...candidato, id, origem: 'manual' }];
+  const candidatos = [...processo.candidatos.filter(item => item.id !== id), { ...anterior, ...candidato, id, origem: 'manual' }];
   alterarCandidatos(candidatos, !anterior || anterior.nome !== candidato.nome);
 });
 
@@ -643,6 +635,106 @@ executar(composicao, () => {
   }
   salvar({ composicao: { ...processo.composicao, ...valores } }, 'Composição salva.');
 });
+
+const dialogFoto = $('foto-candidato');
+const formFoto = $('form-foto-candidato');
+const statusFoto = $('status-foto-candidato');
+const removerFoto = $('remover-foto-candidato');
+const bucketFotos = 'cipa-fotos-candidatos';
+let alvoFoto;
+let salvandoFoto = false;
+
+function abrirFotoCandidato(candidato) {
+  alvoFoto = candidato;
+  formFoto.reset();
+  $('titulo-foto-candidato').textContent = 'Foto do cartaz · ' + candidato.nome;
+  statusFoto.textContent = candidato.fotoStoragePath ? 'Já existe uma foto salva no Supabase.' : '';
+  removerFoto.hidden = !candidato.fotoStoragePath;
+  dialogFoto.showModal();
+}
+
+$('fechar-foto-candidato').onclick = () => {
+  if (!salvandoFoto) dialogFoto.close();
+};
+dialogFoto.addEventListener('cancel', evento => {
+  if (salvandoFoto) evento.preventDefault();
+});
+
+async function obterStorageFotos() {
+  const cliente = online.cliente();
+  const resposta = await cliente?.auth.getSession();
+  const usuario = resposta?.data?.session?.user;
+  if (!usuario) throw new Error('Entre no SST Vision para acessar as fotos salvas no Supabase.');
+  return { usuario, storage: cliente.storage.from(bucketFotos) };
+}
+
+async function atualizarFoto(arquivo) {
+  if (salvandoFoto) return;
+  const atual = processo;
+  const candidato = alvoFoto;
+  salvandoFoto = true;
+  for (const campo of formFoto.elements) campo.disabled = true;
+  statusFoto.textContent = arquivo ? 'Enviando foto…' : 'Removendo foto…';
+  let storage;
+  let novoCaminho;
+  let salvo = false;
+  try {
+    const acesso = await obterStorageFotos();
+    storage = acesso.storage;
+    if (arquivo) {
+      const extensoes = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+      const extensao = extensoes[arquivo.type];
+      if (!extensao || !arquivo.size || arquivo.size > 5 * 1024 * 1024) {
+        throw new Error('Escolha uma foto JPG, PNG ou WebP de até 5 MB.');
+      }
+      const caminho = [acesso.usuario.id, atual.id, candidato.id, crypto.randomUUID() + '.' + extensao].join('/');
+      const { error } = await storage.upload(caminho, arquivo, { contentType: arquivo.type });
+      if (error) throw new Error('O Supabase não conseguiu receber a foto. ' + error.message);
+      novoCaminho = caminho;
+    }
+    if (processo !== atual) throw new Error('O processo mudou. Abra o cadastro do candidato novamente.');
+    alterarCandidatos(atual.candidatos.map(item => item.id === candidato.id
+      ? { ...item, fotoStoragePath: novoCaminho ?? null } : item), false);
+    salvo = true;
+    alvoFoto = processo.candidatos.find(item => item.id === candidato.id);
+    removerFoto.hidden = !alvoFoto.fotoStoragePath;
+    if (candidato.fotoStoragePath) {
+      const { error } = await storage.remove([candidato.fotoStoragePath]);
+      if (error) throw new Error('O cartaz foi atualizado, mas o Supabase não confirmou a exclusão do arquivo anterior.');
+    }
+    statusFoto.textContent = arquivo ? 'Foto salva no Supabase.' : 'Foto enviada removida do cartaz.';
+    formFoto.reset();
+  } catch (erro) {
+    if (novoCaminho && !salvo) await storage.remove([novoCaminho]).catch(() => {});
+    statusFoto.textContent = erro.message;
+  } finally {
+    salvandoFoto = false;
+    for (const campo of formFoto.elements) campo.disabled = false;
+  }
+}
+
+formFoto.onsubmit = evento => {
+  evento.preventDefault();
+  void atualizarFoto(formFoto.elements.arquivo.files[0]);
+};
+removerFoto.onclick = () => void atualizarFoto();
+
+async function fotosDoCartaz(candidatos) {
+  const caminhos = candidatos.filter(item => item.fotoStoragePath).map(item => item.fotoStoragePath);
+  if (!caminhos.length) return { candidatos, falhas: false };
+  let urls = new Map();
+  try {
+    const { storage } = await obterStorageFotos();
+    const { data, error } = await storage.createSignedUrls(caminhos, 300);
+    if (!error) urls = new Map((data ?? []).map(item => [item.path, item.signedUrl]));
+  } catch {
+    // O cartaz pode ser aberto com os dados já disponíveis.
+  }
+  return {
+    candidatos: candidatos.map(item => ({ ...item, fotoUrl: urls.get(item.fotoStoragePath) || item.fotoUrl })),
+    falhas: caminhos.some(caminho => !urls.get(caminho))
+  };
+}
 
 const tituloPagina = document.title;
 const previaDocumento = $('previsao');
@@ -688,9 +780,9 @@ previaDocumento.addEventListener('close', () => {
   document.title = tituloPagina;
 });
 
-async function carregarFotosCartaz(sessao) {
+async function carregarFotosCartaz(sessao, falhasStorage) {
   const fotos = [...$('papel').querySelectorAll('.cartaz-candidatos img')];
-  if (!fotos.length) return;
+  if (!fotos.length && !falhasStorage) return;
   botaoImprimir.disabled = true;
   avisoFotos.hidden = false;
   avisoFotos.textContent = 'Carregando fotos dos candidatos…';
@@ -707,14 +799,15 @@ async function carregarFotosCartaz(sessao) {
     if (!carregou) fotos[indice].remove();
   });
   const falhas = resultados.filter(carregou => !carregou).length;
-  avisoFotos.hidden = !falhas;
-  avisoFotos.textContent = falhas
-    ? 'Algumas fotos não carregaram. Confira se os links levam diretamente às imagens e podem ser abertos sem login.'
+  avisoFotos.hidden = !falhas && !falhasStorage;
+  avisoFotos.textContent = falhasStorage
+    ? 'Algumas fotos salvas não puderam ser acessadas. Confira se está usando a conta que enviou as imagens.'
+    : falhas ? 'Algumas fotos não carregaram. Confira os links cadastrados.'
     : '';
   botaoImprimir.disabled = false;
 }
 
-function abrirPrevia(modelo, titulo) {
+function abrirPrevia(modelo, titulo, falhasStorage = false) {
   sessaoPrevia = Symbol();
   botaoImprimir.disabled = false;
   avisoFotos.hidden = true;
@@ -724,7 +817,7 @@ function abrirPrevia(modelo, titulo) {
   $('orientacao-relatorio-reuniao').hidden = modelo !== 'relatorio-reuniao';
   previaDocumento.showModal();
   document.title = titulo;
-  if (modelo === 'cartaz') void carregarFotosCartaz(sessaoPrevia);
+  if (modelo === 'cartaz') void carregarFotosCartaz(sessaoPrevia, falhasStorage);
 }
 
 async function abrirModelo(evento) {
@@ -764,9 +857,12 @@ async function abrirModelo(evento) {
         dadosDocumento = { ...atual, linkEdital: link.value, linkEditalTeste: Boolean(link.dataset.teste) };
       }
     }
-    prepararDocumento($('papel'), modelo, dadosDocumento, candidatosOrdenados());
+    const candidatos = candidatosOrdenados();
+    const cartaz = modelo === 'cartaz' ? await fotosDoCartaz(candidatos) : { candidatos, falhas: false };
+    if (processo !== atual || $('editor').hidden) return;
+    prepararDocumento($('papel'), modelo, dadosDocumento, cartaz.candidatos);
     aviso.hidden = true;
-    abrirPrevia(modelo, botao.textContent.trim());
+    abrirPrevia(modelo, botao.textContent.trim(), cartaz.falhas);
   } catch (erro) {
     if (processo === atual) {
       aviso.hidden = false;

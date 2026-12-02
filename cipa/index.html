@@ -201,6 +201,17 @@
     </section>
   </div>
 </main>
+<dialog id="foto-candidato" aria-labelledby="titulo-foto-candidato">
+  <h2 id="titulo-foto-candidato">Foto do cartaz</h2>
+  <form id="form-foto-candidato">
+    <label>Buscar foto no computador <input name="arquivo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <p>Selecione uma foto autorizada para o cartaz. Use JPG, PNG ou WebP de até 5 MB.</p>
+    <p id="status-foto-candidato" role="status"></p>
+    <button type="submit">Salvar foto</button>
+    <button type="button" class="secondary" id="remover-foto-candidato" hidden>Remover foto enviada</button>
+    <button type="button" class="secondary" id="fechar-foto-candidato">Fechar</button>
+  </form>
+</dialog>
 <dialog id="previsao">
   <div class="toolbar"><button id="imprimir">Imprimir / salvar em PDF</button><button type="button" id="importar-presenca" class="secondary" hidden>Importar colaboradores</button><form method="dialog"><button class="secondary">Fechar</button></form></div>
   <form id="form-importar-presenca" hidden>

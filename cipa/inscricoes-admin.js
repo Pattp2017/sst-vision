@@ -197,5 +197,5 @@ export function criarGestaoInscricoes({ importar, importada }) {
     }
   });
 
-  return { abrir };
+  return { abrir, cliente: () => cliente };
 }
