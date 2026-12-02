@@ -1926,6 +1926,8 @@ async function prepararSelecaoEmpresa(session){
   document.getElementById('authScreen').style.display='flex';
   document.getElementById('mainApp').classList.add('auth-hidden');
 
+  document.getElementById('authEmailField').style.display='none';
+  document.getElementById('authPasswordField').style.display='none';
   document.getElementById('authEmpresaField').style.display='block';
   document.getElementById('authTrocarUsuarioBtn').style.display='block';
 
@@ -1936,9 +1938,6 @@ async function prepararSelecaoEmpresa(session){
   errorBox.textContent='Selecione a empresa/fazenda.';
 
   await carregarEmpresasAtivasLogin(session);
-  btn.disabled=true;
-  const select=document.getElementById('authEmpresa');
-  select.onchange=()=>{btn.disabled=!select.value;};
 }
 
 async function iniciarSistemaAutenticado(session,empresaId,empresaNome){
@@ -1958,6 +1957,9 @@ async function iniciarSistemaAutenticado(session,empresaId,empresaNome){
   if(client){
     client.value=supabaseEmpresaNome;
   }
+
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('mainApp').classList.remove('auth-hidden');
 
   await recarregarCadastrosSupabase();
   updateEntradaRules();
@@ -1979,74 +1981,131 @@ async function iniciarSistemaAutenticado(session,empresaId,empresaNome){
     renderOutrosFichaEntregas();
   }
 
-  document.getElementById('authScreen').style.display='none';
-  document.getElementById('mainApp').classList.remove('auth-hidden');
-  document.getElementById('mainApp').inert=false;
   openPage((location.hash||'#estoque').slice(1),false);
 }
 
-function mostrarPreviaEpi(){
-  document.getElementById('authScreen').style.display='none';
-  document.getElementById('epiPreviewNotice').hidden=false;
-  document.getElementById('mainApp').classList.remove('auth-hidden');
-  document.getElementById('mainApp').inert=true;
-  openPage('estoque',false);
+function mostrarLogin(){
+  document.getElementById('mainApp').classList.add('auth-hidden');
+  document.getElementById('authScreen').style.display='flex';
+
+  document.getElementById('authEmailField').style.display='block';
+  document.getElementById('authPasswordField').style.display='block';
+  document.getElementById('authEmpresaField').style.display='none';
+  document.getElementById('authTrocarUsuarioBtn').style.display='none';
+
+  document.getElementById('authEmpresa').innerHTML=
+    '<option value="">Selecione...</option>';
+
+  document.getElementById('authLoginBtn').textContent='Entrar';
+  document.getElementById('authUserLabel').textContent='';
+  document.getElementById('authError').textContent='';
+
+  supabaseEmpresaId=null;
+  supabaseEmpresaNome='';
+  supabaseItensPorNome=new Map();
 }
 
-const authEmpresa=document.getElementById('authEmpresa');
-const authLoginBtn=document.getElementById('authLoginBtn');
-const authError=document.getElementById('authError');
+document.getElementById('authLoginBtn').onclick=async ()=>{
+  const errorBox=document.getElementById('authError');
 
-authLoginBtn.onclick=async ()=>{
-  if(!authEmpresa.value) return;
-  authLoginBtn.disabled=true;
-  authEmpresa.disabled=true;
-  authError.textContent='Carregando empresa...';
+  const {data:{session}}=await supabaseClient.auth.getSession();
 
-  try{
-    const {data:{session},error}=await supabaseClient.auth.getSession();
-    if(error) throw error;
-    if(!session){
-      mostrarPreviaEpi();
+  /* ETAPA 2: usuário já autenticado, escolhe a empresa */
+  if(session){
+    const select=document.getElementById('authEmpresa');
+    const empresaId=select.value;
+    const empresaNome=select.options[select.selectedIndex]?.text||'';
+
+    if(!empresaId){
+      errorBox.textContent='Selecione a empresa/fazenda.';
       return;
     }
-    await iniciarSistemaAutenticado(session,authEmpresa.value,authEmpresa.selectedOptions[0].text);
+
+    errorBox.textContent='Carregando empresa...';
+
+    try{
+      await iniciarSistemaAutenticado(
+        session,
+        empresaId,
+        empresaNome
+      );
+    }catch(e){
+      console.error(e);
+      errorBox.textContent=e.message||String(e);
+    }
+
+    return;
+  }
+
+  /* ETAPA 1: autenticação */
+  const email=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPassword').value;
+
+  if(!email||!password){
+    errorBox.textContent='Informe e-mail e senha.';
+    return;
+  }
+
+  errorBox.textContent='Entrando...';
+
+  const {data,error}=await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    errorBox.textContent='Não foi possível entrar. Verifique e-mail e senha.';
+    return;
+  }
+
+  try{
+    await prepararSelecaoEmpresa(data.session);
   }catch(e){
     console.error(e);
-    authError.textContent=e.message||String(e);
-  }finally{
-    authEmpresa.disabled=false;
-    authLoginBtn.disabled=!authEmpresa.value;
+    errorBox.textContent=e.message||String(e);
   }
 };
 
-authEmpresa.addEventListener('keydown',e=>{
-  if(e.key==='Enter') authLoginBtn.click();
+document.getElementById('authPassword').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    document.getElementById('authLoginBtn').click();
+  }
 });
 
-async function sairDoEpi(){
-  const {error}=await supabaseClient.auth.signOut();
-  if(error){
-    alert('Não foi possível encerrar a sessão.');
-    return;
+document.getElementById('authEmpresa').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    document.getElementById('authLoginBtn').click();
   }
-  location.reload();
-}
+});
 
-document.getElementById('authTrocarUsuarioBtn').onclick=sairDoEpi;
-document.getElementById('authLogoutBtn').onclick=sairDoEpi;
+document.getElementById('authTrocarUsuarioBtn').onclick=async ()=>{
+  await supabaseClient.auth.signOut();
+  document.getElementById('authEmail').value='';
+  document.getElementById('authPassword').value='';
+  mostrarLogin();
+};
+
+document.getElementById('authLogoutBtn').onclick=async ()=>{
+  await supabaseClient.auth.signOut();
+  mostrarLogin();
+};
 
 (async ()=>{
-  try{
-    const {data:{session},error}=await supabaseClient.auth.getSession();
-    if(error) throw error;
-    if(!session){
-      mostrarPreviaEpi();
-      return;
+  const {data:{session}}=await supabaseClient.auth.getSession();
+
+  if(session){
+    try{
+      await prepararSelecaoEmpresa(session);
+    }catch(e){
+      console.error(e);
+      document.getElementById('authError').textContent=e.message||String(e);
+      document.getElementById('authScreen').style.display='flex';
     }
-    await prepararSelecaoEmpresa(session);
-  }catch(e){
-    console.error(e);
-    authError.textContent=e.message||String(e);
+  }else{
+    // Sem sessão autenticada, mantém o sistema protegido.
+    // A empresa usada pelos módulos sempre deve vir da tabela raiz
+    // "empresas", após a autenticação e a seleção de uma empresa
+    // autorizada em "usuario_empresas".
+    mostrarLogin();
   }
 })();
