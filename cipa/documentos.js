@@ -217,7 +217,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       const titulos = elemento('div', '', cabecalho);
       titulos.className = 'termo-imagem-titulos';
       elemento('h2', titulo[modelo], titulos);
-      elemento('p', identificacao, titulos);
+      elemento('p', empresa.nome + ' · Gestão ' + ano, titulos);
       elemento('p', 'Marque apenas um candidato.', cedula);
       const opcoes = elemento('ul', '', cedula);
       for (const candidato of candidatos) {
