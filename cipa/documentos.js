@@ -359,7 +359,7 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
   }
   if (modelo === 'posse') {
     const { cidadePosse, horaPosse, localPosse, titularesEmpresa, suplentesEmpresa,
-      presidenteCipa, viceCipa, secretarioPosse, observacoesPosse } = composicao;
+      presidenteCipa, viceCipa, secretarioPosse, presentesPosse, observacoesPosse } = composicao;
     const nomes = valor => (valor || '').split(/\r?\n/).map(linha => linha.trim()).filter(Boolean);
     const empresaTitulares = nomes(titularesEmpresa);
     const empresaSuplentes = nomes(suplentesEmpresa);
@@ -375,11 +375,13 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     datalinha.className = 'ata-posse-data';
     const detalhes = [horaPosse && 'às ' + horaPosse, empresa.endereco && 'no endereço ' + empresa.endereco,
       localPosse && 'no local ' + localPosse].filter(Boolean);
-    elemento('p', `Em ${dataPorExtenso}${detalhes.length ? ', ' + detalhes.join(', ') : ''}, realizou-se a reunião de instalação e posse da Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA) de ${empresa.nome}, gestão ${ano}, conforme a NR-05. Foram empossados os representantes abaixo.`);
+    elemento('p', `Em ${dataPorExtenso}${detalhes.length ? ', ' + detalhes.join(', ') : ''}, realizou-se a reunião de instalação e posse da Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA) de ${empresa.nome}, gestão ${ano}, conforme a NR-05.`);
+    if (nomes(presentesPosse).length) elemento('p', 'Estiveram presentes ' + nomes(presentesPosse).join(', ') + '.');
+    elemento('p', 'Foram empossados os representantes abaixo.');
 
     function tabelaPosse(colunas, linhas) {
       const tabela = elemento('table', '');
-      tabela.className = 'presenca-votacao ata-posse-tabela';
+      tabela.className = 'presenca-votacao ata-posse-tabela' + (colunas.length === 3 ? ' ata-posse-assinaturas' : '');
       const cabecalho = elemento('tr', '', elemento('thead', '', tabela));
       for (const coluna of colunas) elemento('th', coluna, cabecalho).scope = 'col';
       const corpo = elemento('tbody', '', tabela);
@@ -408,13 +410,43 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     if (observacoesPosse) elemento('p', observacoesPosse);
     elemento('p', 'Para constar, foi lavrada a presente ata, com campos para assinatura dos membros empossados.');
     elemento('h3', 'Assinaturas dos membros da CIPA');
-    const membros = [...empresaTitulares, ...empresaSuplentes, ...empregadosTitulares, ...empregadosSuplentes,
-      ...legadoEmpresa, ...legadoEmpregados];
-    tabelaPosse(['Nome', 'Assinatura'], membros.map(nome => [nome, '']));
-    const mesaPosse = [...new Set([presidenteCipa, secretarioPosse].filter(Boolean))].filter(nome => !membros.includes(nome));
-    if (mesaPosse.length) {
+    const normalizarNome = nome => nome.normalize('NFD').replace(/\p{M}/gu, '')
+      .toLocaleLowerCase('pt-BR').trim().replace(/\s+/g, ' ');
+    const nomesEleitos = [...empregadosTitulares, ...empregadosSuplentes];
+    const nomeParaAssinatura = registro => {
+      const partes = registro.match(/^(.+?)\s+[-–—]\s+(?:titular|suplente)(?: dos empregados| da empresa| do empregador)?$/i);
+      if (!partes) return registro;
+
+      const nome = partes[1].trim();
+      const chave = normalizarNome(nome);
+      const correspondencias = nomesEleitos.filter(eleito => {
+        const completo = normalizarNome(eleito);
+        return completo === chave || (chave.includes(' ') && completo.startsWith(chave + ' '));
+      });
+      return correspondencias.length === 1 ? correspondencias[0] : nome;
+    };
+    const membros = new Map();
+    for (const registro of [...empresaTitulares, ...empresaSuplentes, ...nomesEleitos, ...legadoEmpresa, ...legadoEmpregados]) {
+      const nome = nomeParaAssinatura(registro);
+      membros.set(normalizarNome(nome), nome);
+    }
+    const funcoes = new Map();
+    for (const [nome, funcao] of [[presidenteCipa, 'Presidente da CIPA'], [viceCipa, 'Vice-presidente da CIPA'],
+      [secretarioPosse, 'Secretário(a) da reunião']]) {
+      if (!nome) continue;
+      const chave = normalizarNome(nomeParaAssinatura(nome));
+      const anterior = funcoes.get(chave);
+      funcoes.set(chave, anterior ? anterior + ' · ' + funcao : funcao);
+    }
+    tabelaPosse(['Nome', 'Função na posse', 'Assinatura'], [...membros].map(([chave, nome]) => [nome, funcoes.get(chave) || 'Membro da CIPA', '']));
+    const mesaPosse = new Map();
+    for (const nome of [presidenteCipa, secretarioPosse].filter(Boolean)) {
+      const chave = normalizarNome(nomeParaAssinatura(nome));
+      if (!membros.has(chave)) mesaPosse.set(chave, nome);
+    }
+    if (mesaPosse.size) {
       elemento('h3', 'Assinaturas da reunião de posse');
-      tabelaPosse(['Nome', 'Assinatura'], mesaPosse.map(nome => [nome, '']));
+      tabelaPosse(['Nome', 'Função na posse', 'Assinatura'], [...mesaPosse].map(([chave, nome]) => [nome, funcoes.get(chave), '']));
     }
   }
   rodapeDocumento(papel);

@@ -251,3 +251,6 @@ dialog::backdrop {background:#17333788}
 .ata-posse-data {text-align:right}
 #papel .ata-posse-tabela {margin-bottom:14px}
 #papel .ata-posse-tabela th {width:50%;background:#edf5f2}
+
+#papel .ata-posse-assinaturas th {width:30%}
+#papel .ata-posse-assinaturas th:first-child {width:40%}
