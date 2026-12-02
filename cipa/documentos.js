@@ -5,7 +5,8 @@ const candidatoCompleto = candidato => [
   candidato.nome, candidato.cargo, candidato.apelido && 'Apelido: ' + candidato.apelido
 ].filter(Boolean).join(' · ');
 
-export function prepararDocumento(papel, modelo, processo, candidatos) {
+export function prepararDocumento(destino, modelo, processo, candidatos) {
+  let papel = destino;
   const titulo = {
     inscricao: 'Ficha de inscrição de candidato',
     cartaz: 'Candidatos à eleição da CIPA',
@@ -48,31 +49,37 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   if (modelo === 'posse') exigir(posse && composicao, 'Salve a data da posse e a composição antes de gerar a ata.');
 
   papel.replaceChildren();
-  function logos(pai, logoApoio = processo.logoApoio) {
-    if (!processo.logoEmpresa && !logoApoio) return;
-    const cabecalho = elemento('header', '', pai);
-    for (const [imagem, alt] of [[processo.logoEmpresa, empresa.nome], [logoApoio, 'Apoio em SST']]) {
-      if (!imagem) continue;
+  function cabecalhoDocumento(pai) {
+    const cabecalho = elemento('div', '', pai);
+    cabecalho.className = 'cipa-documento-cabecalho';
+    if (processo.logoEmpresa) {
       const logo = elemento('img', '', cabecalho);
-      logo.src = imagem;
-      logo.alt = alt;
+      logo.className = 'cipa-logo-empresa';
+      logo.src = processo.logoEmpresa;
+      logo.alt = empresa.nome;
     }
+    const titulos = elemento('div', '', cabecalho);
+    titulos.className = 'cipa-documento-titulos';
+    const simbolo = elemento('span', 'SST', cabecalho);
+    simbolo.className = 'cipa-simbolo-sst';
+    simbolo.setAttribute('aria-label', 'Segurança e Saúde no Trabalho');
+    return titulos;
+  }
+
+  function rodapeDocumento(pai) {
+    if (!processo.logoApoio) return;
+    const rodape = elemento('div', '', pai);
+    rodape.className = 'cipa-documento-rodape';
+    const logo = elemento('img', '', rodape);
+    logo.src = processo.logoApoio;
+    logo.alt = 'Apoio em SST';
   }
 
   if (modelo === 'termo-imagem') {
     for (const candidato of candidatos) {
       const termo = elemento('div', '');
       termo.className = 'termo-imagem-cipa';
-      const cabecalho = elemento('div', '', termo);
-      cabecalho.className = 'termo-imagem-cabecalho';
-      if (processo.logoEmpresa) {
-        cabecalho.classList.add('com-logo');
-        const logo = elemento('img', '', cabecalho);
-        logo.src = processo.logoEmpresa;
-        logo.alt = empresa.nome;
-      }
-      const titulos = elemento('div', '', cabecalho);
-      titulos.className = 'termo-imagem-titulos';
+      const titulos = cabecalhoDocumento(termo);
       elemento('h2', 'Termo de autorização de uso de imagem', titulos);
       elemento('p', 'Cartaz de candidatos à CIPA · ' + identificacao, titulos).className = 'termo-imagem-identificacao';
 
@@ -92,6 +99,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       assinaturaTermo.className = 'termo-imagem-assinatura';
       elemento('p', 'Local e data: __________________________________________', assinaturaTermo);
       elemento('p', assinatura.trimStart() + '\nAssinatura do(a) candidato(a)', assinaturaTermo);
+      rodapeDocumento(termo);
     }
     return;
   }
@@ -99,16 +107,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
   if (modelo === 'edital') {
     const cartaz = elemento('div', '');
     cartaz.className = 'edital-cartaz';
-    const topo = elemento('div', '', cartaz);
-    topo.className = 'edital-cabecalho';
-    if (processo.logoEmpresa) {
-      topo.className += ' com-logo';
-      const logo = elemento('img', '', topo);
-      logo.src = processo.logoEmpresa;
-      logo.alt = empresa.nome;
-    }
-    const titulos = elemento('div', '', topo);
-    titulos.className = 'edital-titulos';
+    const titulos = cabecalhoDocumento(cartaz);
     elemento('p', 'Comissão Interna de Prevenção de Acidentes e de Assédio', titulos).className = 'edital-abertura';
     elemento('p', 'Eleição da', titulos).className = 'edital-eleicao';
     elemento('h2', 'CIPA', titulos).className = 'edital-sigla';
@@ -149,13 +148,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
       link.href = processo.linkEdital;
     }
     elemento('p', assinatura + '\nResponsável pela convocação', cartaz);
-    const rodape = elemento('footer', '', cartaz);
-    if (processo.logoApoio) {
-      const logo = elemento('img', '', rodape);
-      logo.className = 'edital-logo-apoio';
-      logo.src = processo.logoApoio;
-      logo.alt = 'Apoio em SST';
-    }
+    rodapeDocumento(cartaz);
     return;
   }
 
@@ -164,11 +157,12 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     carta.className = 'comunicado-sindicato';
     const cabecalho = elemento('div', '', carta);
     cabecalho.className = 'comunicado-cabecalho';
-    logos(cabecalho, null);
-    elemento('h2', empresa.nome, cabecalho);
+    const titulos = cabecalhoDocumento(cabecalho);
+    elemento('h2', 'Comunicado ao sindicato', titulos);
+    elemento('p', empresa.nome, titulos);
     const documento = empresa.numero_documento && [empresa.tipo_documento, empresa.numero_documento].filter(Boolean).join(' ');
     const contato = [documento, empresa.endereco, empresa.telefone && 'Telefone ' + empresa.telefone].filter(Boolean).join(' · ');
-    if (contato) elemento('p', contato, cabecalho);
+    if (contato) elemento('p', contato, titulos);
 
     const { cidadeComunicado, dataComunicado, fimDivulgacaoEdital, dataApuracaoPrevista,
       signatarioComunicado, funcaoComunicado } = processo;
@@ -199,6 +193,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     elemento('p', '________________________________________\n' +
       [signatarioComunicado, funcaoComunicado || 'Representante da organização'].filter(Boolean).join('\n'), fechamento);
     elemento('p', 'Recebido em ____/____/________\n________________________________________\nProtocolo ou assinatura do sindicato', fechamento);
+    rodapeDocumento(carta);
     return;
   }
 
@@ -208,16 +203,7 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     for (let numero = 0; numero < 10; numero++) {
       const cedula = elemento('section', '', folha);
       cedula.className = 'cedula';
-      const cabecalho = elemento('div', '', cedula);
-      cabecalho.className = 'termo-imagem-cabecalho cedula-cabecalho';
-      if (processo.logoEmpresa) {
-        cabecalho.classList.add('com-logo');
-        const logo = elemento('img', '', cabecalho);
-        logo.src = processo.logoEmpresa;
-        logo.alt = empresa.nome;
-      }
-      const titulos = elemento('div', '', cabecalho);
-      titulos.className = 'termo-imagem-titulos';
+      const titulos = cabecalhoDocumento(cedula);
       elemento('h2', titulo[modelo], titulos);
       elemento('p', empresa.nome + ' · Gestão ' + ano, titulos);
       elemento('p', 'Marque apenas um candidato.', cedula);
@@ -227,20 +213,16 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
         elemento('span', '', opcao).className = 'quadrado-voto';
         elemento('span', candidato.apelido ? candidato.nome + ' (' + candidato.apelido + ')' : candidato.nome, opcao);
       }
-      if (processo.logoApoio) {
-        const rodape = elemento('footer', '', cedula);
-        rodape.className = 'cedula-rodape';
-        const logo = elemento('img', '', rodape);
-        logo.src = processo.logoApoio;
-        logo.alt = 'Apoio em SST';
-      }
+      rodapeDocumento(cedula);
     }
     return;
   }
 
-  logos(papel);
-  elemento('h2', titulo[modelo]);
-  elemento('p', identificacao);
+  papel = elemento('div', '');
+  papel.className = 'cipa-documento';
+  const titulos = cabecalhoDocumento(papel);
+  elemento('h2', titulo[modelo], titulos);
+  elemento('p', identificacao, titulos);
   if (modelo === 'inscricao') {
     elemento('p', 'Nome: _____________________________________________________________\n\nCargo: _________________________ Setor: ___________________________\n\nApelido (opcional): __________________________________________________');
     elemento('p', 'Solicito minha inscrição como candidato(a) à representação dos empregados na CIPA.');
@@ -295,4 +277,5 @@ export function prepararDocumento(papel, modelo, processo, candidatos) {
     const membros = [composicao.empregados, composicao.empregador].flatMap(grupo => grupo.split('\n')).filter(linha => linha.trim());
     for (const membro of membros) elemento('p', assinatura + '\n' + membro.trim());
   }
+  rodapeDocumento(papel);
 }
