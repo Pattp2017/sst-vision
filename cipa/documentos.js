@@ -216,7 +216,7 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
       for (const candidato of candidatos) {
         const opcao = elemento('li', '', opcoes);
         elemento('span', '', opcao).className = 'quadrado-voto';
-        elemento('span', candidato.apelido ? candidato.nome + ' (' + candidato.apelido + ')' : candidato.nome, opcao);
+        elemento('span', candidato.apelido ? candidato.nome + ' (' + candidato.apelido + ')' : candidato.nome, opcao).className = 'cedula-nome';
       }
       rodapeDocumento(cedula);
     }

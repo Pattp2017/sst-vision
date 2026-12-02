@@ -239,3 +239,11 @@ dialog::backdrop {background:#17333788}
 #papel .ata-apuracao-tabela th {width:auto;background:#edf5f2}
 #papel .ata-apuracao-tabela td {height:auto}
 .ata-apuracao-assinaturas {display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:18px;break-inside:avoid}
+
+
+#papel .cedula-nome {flex:1;min-width:0;font-size:1.1em;line-height:1.15;overflow-wrap:anywhere}
+#papel .folha-cedulas .cedula ul {width:99%}
+@media print {
+  #papel .cedula-nome {font-size:9pt}
+  #papel .cedula li {padding:.25mm 0}
+}
