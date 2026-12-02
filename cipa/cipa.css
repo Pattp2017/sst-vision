@@ -56,8 +56,8 @@ dialog::backdrop {background:#17333788}
 #papel .cedula h2 {font-size:1.1rem;margin-bottom:6px}
 #papel .cedula p {margin-bottom:6px}
 #papel .cedula ul {padding:0;margin:8px 0 0;list-style:none}
-#papel .cedula li {display:flex;align-items:flex-start;gap:8px;padding:4px 0;break-inside:avoid}
-.quadrado-voto {flex:none;width:13px;height:13px;border:1px solid #111;margin-top:.2em}
+#papel .cedula li {display:flex;align-items:center;gap:8px;padding:4px 0;break-inside:avoid}
+.quadrado-voto {flex:none;width:16px;height:16px;border:1px solid #111}
 .comprovante-destacavel {border-top:1px dashed #666;margin-top:24px;padding-top:15px;break-inside:avoid}
 .presenca-votacao {width:100%;border-collapse:collapse;white-space:normal}
 .presenca-votacao th,.presenca-votacao td {border:1px solid #555;padding:5px;text-align:left}
@@ -174,7 +174,7 @@ dialog::backdrop {background:#17333788}
   #papel .cedula p {margin-bottom:.7mm}
   #papel .cedula ul {margin:1mm 0 0}
   #papel .cedula li {gap:1.3mm;padding:.35mm 0}
-  #papel .cedula .quadrado-voto {width:2.4mm;height:2.4mm;margin-top:.15mm}
+  #papel .cedula .quadrado-voto {width:3.2mm;height:3.2mm}
   #papel .cedula-rodape {margin-top:.5mm}
   #papel .cedula-rodape img {height:3mm}
 }
@@ -241,9 +241,9 @@ dialog::backdrop {background:#17333788}
 .ata-apuracao-assinaturas {display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:18px;break-inside:avoid}
 
 
-#papel .cedula-nome {flex:1;min-width:0;font-size:1.1em;line-height:1.15;overflow-wrap:anywhere}
+#papel .cedula-nome {flex:1;min-width:0;font-size:1.18em;line-height:1.15;overflow-wrap:anywhere}
 #papel .folha-cedulas .cedula ul {width:99%}
 @media print {
-  #papel .cedula-nome {font-size:9pt}
+  #papel .cedula-nome {font-size:10pt}
   #papel .cedula li {padding:.25mm 0}
 }
