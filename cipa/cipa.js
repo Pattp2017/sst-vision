@@ -299,15 +299,26 @@ formularioReunioes.onsubmit = evento => {
   const valores = campos(formularioReunioes);
   const reunioes = [...$('reunioes-ordinarias').children].map((_, indice) =>
     Object.fromEntries(['data', 'horario', 'local', 'pauta'].map(nome => [nome, valores[nome + '-' + indice]])));
-  if (reunioes.some((reuniao, indice) => !reuniao.local ||
-      (processo.posse && reuniao.data < processo.posse) ||
-      (indice > 0 && reuniao.data <= reunioes[indice - 1].data))) {
-    avisoCalendario.textContent = 'Confira os locais e coloque as reuniões em ordem de data, a partir da posse.';
+  const erro = reunioes.findIndex(reuniao => !reuniao.local ||
+    (processo.posse && reuniao.data < processo.posse));
+  if (erro >= 0) {
+    avisoCalendario.textContent = 'Confira a data e o local da ' + (erro + 1) +
+      'ª reunião. A reunião deve ocorrer a partir da posse e ter um local informado.';
+    formularioReunioes.elements['data-' + erro].focus();
     return;
   }
+  const datas = reunioes.map(reuniao => reuniao.data);
+  const duplicada = datas.findIndex((data, indice) => datas.indexOf(data) !== indice);
+  if (duplicada >= 0) {
+    avisoCalendario.textContent = 'A data da ' + (duplicada + 1) + 'ª reunião já está em outra linha.';
+    formularioReunioes.elements['data-' + duplicada].focus();
+    return;
+  }
+  reunioes.sort((a, b) => a.data.localeCompare(b.data));
   try {
     salvar({ reunioesOrdinarias: reunioes }, 'Calendário salvo.');
-    avisoCalendario.textContent = 'Calendário salvo.';
+    exibirReunioes(processo.reunioesOrdinarias);
+    avisoCalendario.textContent = 'Calendário salvo com as datas atualizadas.';
   } catch (erro) {
     avisoCalendario.textContent = erro.message;
   }

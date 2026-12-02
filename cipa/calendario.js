@@ -17,7 +17,10 @@ export function sugerirReunioes(primeiraData, quantidade, horario, local) {
   const [ano, mes, dia] = primeiraData.split('-').map(Number);
   return Array.from({ length: quantidade }, (_, indice) => {
     const ultimoDia = new Date(Date.UTC(ano, mes + indice, 0)).getUTCDate();
-    const data = new Date(Date.UTC(ano, mes - 1 + indice, Math.min(dia, ultimoDia))).toISOString().slice(0, 10);
+    const prevista = new Date(Date.UTC(ano, mes - 1 + indice, Math.min(dia, ultimoDia)));
+    const semana = prevista.getUTCDay();
+    if (semana === 0 || semana === 6) prevista.setUTCDate(prevista.getUTCDate() + (semana === 6 ? 2 : 1));
+    const data = prevista.toISOString().slice(0, 10);
     return { data, horario, local, pauta: pautas[indice] };
   });
 }
