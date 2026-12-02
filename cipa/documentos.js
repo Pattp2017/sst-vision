@@ -1,3 +1,4 @@
+import { classificarCandidatos } from './classificacao.js';
 import { qrcode } from '../vendor/qrcode/qrcode.mjs';
 
 const simboloSst = new URL('./seguranca-do-trabalho.webp', import.meta.url).href;
@@ -297,9 +298,9 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     elemento('p', 'Início da votação: ' + data(votacao) + '\nApuração realizada em: ____/____/________ às ______\n' +
       'Encerramento no ' + apuracao.dia + 'º dia de votação\nEleitores aptos: ' + apuracao.aptos +
       '\nTotal de votos: ' + apuracao.total + '\nBrancos: ' + apuracao.brancos + ' · Nulos: ' + apuracao.nulos);
-    elemento('h3', 'Votos por candidato');
-    lista([...candidatos].sort((a, b) => apuracao.votos[b.id] - apuracao.votos[a.id])
-      .map(item => item.nome + ' · ' + apuracao.votos[item.id]), papel, 'ol');
+    elemento('h3', 'Classificação e votos por candidato');
+    lista(classificarCandidatos({ ...processo, candidatos }).map(({ nome, votos, posicao, situacao }) =>
+      [posicao && posicao + 'º lugar', nome, votos + (votos === 1 ? ' voto' : ' votos'), situacao].filter(Boolean).join(' · ')));
     if (apuracao.observacoes) elemento('p', apuracao.observacoes);
     if (composicao) {
       elemento('h3', 'Representantes dos empregados');

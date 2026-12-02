@@ -131,9 +131,14 @@
           <label>Votos nulos <input name="nulos" type="number" min="0" max="1000000" required></label>
         </div>
         <div id="votos"></div>
+        <p>Em caso de empate, informe a data de início do tempo de serviço no estabelecimento para os candidatos empatados.</p>
         <label>Observações da apuração <textarea name="observacoes" maxlength="2000"></textarea></label>
         <button>Salvar apuração</button>
       </form>
+      <div id="classificacao-cipa" hidden>
+        <h3>Classificação dos candidatos</h3>
+        <ul id="lista-classificacao-cipa"></ul>
+      </div>
       <form id="composicao">
         <label>Representantes dos empregados (nome e função na comissão) <textarea name="empregados" maxlength="4000" required></textarea></label>
         <label>Representantes do empregador (nome e função na comissão) <textarea name="empregador" maxlength="4000" required></textarea></label>

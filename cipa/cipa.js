@@ -1,3 +1,4 @@
+import { classificarCandidatos } from './classificacao.js';
 import { dimensionarCipa, montarQuadroCipa } from './dimensionamento.js';
 import { criarGestaoInscricoes } from './inscricoes-admin.js';
 import { prepararDocumento } from './documentos.js';
@@ -253,6 +254,17 @@ function inscritoPorLink(candidato) {
   return candidato.origem === 'link' || Object.hasOwn(candidato, 'setor');
 }
 
+function mostrarClassificacao() {
+  const itens = classificarCandidatos(processo).map(({ nome, votos, posicao, situacao }) => {
+    const item = document.createElement('li');
+    item.textContent = [posicao && posicao + 'º lugar', nome, votos + (votos === 1 ? ' voto' : ' votos'), situacao]
+      .filter(Boolean).join(' · ');
+    return item;
+  });
+  $('lista-classificacao-cipa').replaceChildren(...itens);
+  $('classificacao-cipa').hidden = !itens.length;
+}
+
 function renderizar() {
   for (const id of ['candidaturas', 'documentos', 'resultados']) $(id).hidden = !versao;
   if (!versao) return;
@@ -310,10 +322,18 @@ function renderizar() {
     Object.assign(input, { type: 'number', name: candidato.id, min: '0', max: '1000000', required: true });
     input.value = processo.apuracao?.votos[candidato.id] ?? '';
     label.append(input);
-    votos.push(label);
+    const tempo = document.createElement('label');
+    tempo.textContent = 'Início no estabelecimento · ' + candidato.nome;
+    const admissao = document.createElement('input');
+    admissao.type = 'date';
+    admissao.name = 'admissao-' + candidato.id;
+    admissao.value = processo.apuracao?.admissoes?.[candidato.id] ?? '';
+    tempo.append(admissao);
+    votos.push(label, tempo);
   }
   $('candidatos').replaceChildren(...itens);
   $('votos').replaceChildren(...votos);
+  mostrarClassificacao();
 }
 
 function alterarCandidatos(candidatos, mudouLista) {
@@ -400,6 +420,7 @@ executar(dados, async () => {
   $('buscar').hidden = true;
   $('resultado').hidden = true;
   if (primeiraGravacao) renderizar();
+  else mostrarClassificacao();
   online.abrir(processo);
   $('logoEmpresa').value = '';
   $('logoApoio').value = '';
@@ -437,7 +458,9 @@ executar(apuracao, () => {
   if ((dia === 1 && total * 2 < aptos) || (dia === 2 && total * 3 < aptos)) {
     throw new Error('A participação exige prorrogação da votação. Registre a apuração após o encerramento.');
   }
-  salvar({ apuracao: { aptos, brancos, nulos, dia, total, votos, observacoes: valores.observacoes } }, 'Apuração salva.');
+  const admissoes = Object.fromEntries(processo.candidatos.map(({ id }) => [id, valores['admissao-' + id]]));
+  salvar({ apuracao: { aptos, brancos, nulos, dia, total, votos, admissoes, observacoes: valores.observacoes } }, 'Apuração salva.');
+  mostrarClassificacao();
 });
 
 executar(composicao, () => {
