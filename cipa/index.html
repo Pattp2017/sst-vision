@@ -132,6 +132,17 @@
         </div>
         <div id="votos"></div>
         <p>Em caso de empate, informe a data de início do tempo de serviço no estabelecimento para os candidatos empatados.</p>
+        <h3>Dados da ata de apuração</h3>
+        <div class="grid">
+          <label>Gestão anterior <input name="gestaoAnterior" maxlength="80" placeholder="Ex.: 2026"></label>
+          <label>Data da apuração <input name="dataAta" type="date"></label>
+          <label>Horário da apuração <input name="horaAta" type="time"></label>
+          <label>Local da apuração <input name="localAta" maxlength="180"></label>
+          <label>Presidente da mesa <input name="presidenteMesa" maxlength="160"></label>
+          <label>Secretário(a) da mesa <input name="secretarioMesa" maxlength="160"></label>
+        </div>
+        <label>Integrantes da comissão anterior <textarea name="comissaoAnterior" maxlength="2000" placeholder="Informe os nomes e as funções, se houver mandato anterior."></textarea></label>
+        <label>Testemunhas / acompanhantes da apuração <textarea name="testemunhas" maxlength="2000"></textarea></label>
         <label>Observações da apuração <textarea name="observacoes" maxlength="2000"></textarea></label>
         <button>Salvar apuração</button>
       </form>

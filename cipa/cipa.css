@@ -234,3 +234,8 @@ dialog::backdrop {background:#17333788}
 #papel .cronograma-cipa th:first-child {width:36%}
 #papel .cronograma-cipa thead {background:#edf5f2}
 #papel .cronograma-nota {margin-bottom:8px;break-inside:avoid}
+
+#papel .ata-apuracao-tabela {margin-bottom:14px}
+#papel .ata-apuracao-tabela th {width:auto;background:#edf5f2}
+#papel .ata-apuracao-tabela td {height:auto}
+.ata-apuracao-assinaturas {display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:18px;break-inside:avoid}

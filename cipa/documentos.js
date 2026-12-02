@@ -295,18 +295,54 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     }
   }
   if (modelo === 'apuracao') {
-    elemento('p', 'Início da votação: ' + data(votacao) + '\nApuração realizada em: ____/____/________ às ______\n' +
-      'Encerramento no ' + apuracao.dia + 'º dia de votação\nEleitores aptos: ' + apuracao.aptos +
-      '\nTotal de votos: ' + apuracao.total + '\nBrancos: ' + apuracao.brancos + ' · Nulos: ' + apuracao.nulos);
-    elemento('h3', 'Classificação e votos por candidato');
-    lista(classificarCandidatos({ ...processo, candidatos }).map(({ nome, votos, posicao, situacao }) =>
-      [posicao && posicao + 'º lugar', nome, votos + (votos === 1 ? ' voto' : ' votos'), situacao].filter(Boolean).join(' · ')));
-    if (apuracao.observacoes) elemento('p', apuracao.observacoes);
+    const { gestaoAnterior, dataAta, horaAta, localAta, presidenteMesa, secretarioMesa,
+      comissaoAnterior, testemunhas, aptos, dia, total, brancos, nulos, observacoes } = apuracao;
+    const dataRegistro = data(dataAta) || '____/____/________';
+    elemento('p', `Em ${dataRegistro}, às ${horaAta || '____:____'}, em ${localAta || '________________________'}, foi realizada a apuração dos votos para a eleição dos representantes dos empregados na CIPA, gestão ${ano}. A votação teve início em ${data(votacao)} e foi encerrada no ${dia}º dia.`);
+    if (gestaoAnterior || comissaoAnterior) {
+      elemento('h3', 'Comissão anterior');
+      if (gestaoAnterior) elemento('p', 'Gestão ' + gestaoAnterior);
+      if (comissaoAnterior) elemento('p', comissaoAnterior);
+    }
+    const mesa = [
+      presidenteMesa && 'Presidente da mesa: ' + presidenteMesa,
+      secretarioMesa && 'Secretário(a) da mesa: ' + secretarioMesa
+    ].filter(Boolean);
+    if (mesa.length) elemento('p', mesa.join('\n'));
+    if (testemunhas) elemento('p', 'Testemunhas / acompanhantes: ' + testemunhas);
+
+    function tabelaAta(colunas, linhas) {
+      const tabela = elemento('table', '');
+      tabela.className = 'presenca-votacao ata-apuracao-tabela';
+      const cabecalho = elemento('tr', '', elemento('thead', '', tabela));
+      for (const coluna of colunas) elemento('th', coluna, cabecalho).scope = 'col';
+      const corpo = elemento('tbody', '', tabela);
+      for (const valores of linhas) {
+        const linha = elemento('tr', '', corpo);
+        for (const valor of valores) elemento('td', String(valor), linha);
+      }
+    }
+
+    elemento('h3', 'Resumo da apuração');
+    tabelaAta(['Descrição', 'Total'], [
+      ['Eleitores aptos', aptos],
+      ['Votos válidos', total - brancos - nulos],
+      ['Votos em branco', brancos],
+      ['Votos nulos', nulos],
+      ['Total de votos', total]
+    ]);
+    elemento('h3', 'Classificação em ordem decrescente de votos');
+    tabelaAta(['Posição', 'Candidato(a)', 'Votos', 'Situação'], classificarCandidatos({ ...processo, candidatos })
+      .map(({ nome, votos, posicao, situacao }) => [posicao ? posicao + 'º' : '—', nome, votos, situacao]));
+    if (observacoes) elemento('p', observacoes);
     if (composicao) {
       elemento('h3', 'Representantes dos empregados');
       elemento('p', composicao.empregados);
     }
-    elemento('p', assinatura + '\nRepresentante da organização' + assinatura + '\nRepresentante dos empregados');
+    const assinaturas = elemento('div', '');
+    assinaturas.className = 'ata-apuracao-assinaturas';
+    elemento('p', assinatura.trimStart() + '\n' + [presidenteMesa, 'Presidente da mesa'].filter(Boolean).join('\n'), assinaturas);
+    elemento('p', assinatura.trimStart() + '\n' + [secretarioMesa, 'Secretário(a) da mesa'].filter(Boolean).join('\n'), assinaturas);
   }
   if (modelo === 'posse') {
     elemento('p', 'Em ' + data(posse) + ', tomaram posse os membros da Comissão Interna de Prevenção de Acidentes e de Assédio deste estabelecimento.');

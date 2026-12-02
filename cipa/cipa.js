@@ -459,7 +459,11 @@ executar(apuracao, () => {
     throw new Error('A participação exige prorrogação da votação. Registre a apuração após o encerramento.');
   }
   const admissoes = Object.fromEntries(processo.candidatos.map(({ id }) => [id, valores['admissao-' + id]]));
-  salvar({ apuracao: { aptos, brancos, nulos, dia, total, votos, admissoes, observacoes: valores.observacoes } }, 'Apuração salva.');
+  const dadosAta = Object.fromEntries([
+    'gestaoAnterior', 'dataAta', 'horaAta', 'localAta', 'presidenteMesa', 'secretarioMesa',
+    'comissaoAnterior', 'testemunhas', 'observacoes'
+  ].map(nome => [nome, valores[nome]]));
+  salvar({ apuracao: { ...dadosAta, aptos, brancos, nulos, dia, total, votos, admissoes } }, 'Apuração salva.');
   mostrarClassificacao();
 });
 
