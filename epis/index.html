@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>EPIs | SST Vision</title>
-<link rel="stylesheet" href="styles.css?v=ronda-epi">
+<link rel="stylesheet" href="styles.css?v=ronda-relatorio">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="../css/navigation-layout.css"><script src="../js/navigation.js" defer></script></head>
 <body>
@@ -103,6 +103,7 @@
           <label class="field">Setor <input id="rondaSetor" required maxlength="120" list="rondaSetores"></label>
           <label class="field">Cargo <select id="rondaCargo" required></select></label>
           <label class="field">Atividade <input id="rondaAtividade" required maxlength="120" list="rondaAtividades"></label>
+          <label class="field">Colaboradores observados <input id="rondaQuantidade" type="number" min="1" step="1" required></label>
         </div>
         <datalist id="rondaSetores"></datalist>
         <datalist id="rondaAtividades"></datalist>
@@ -913,8 +914,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="../treinamento/supabase-config.js"></script><script src="../js/identidade-relatorios.js?v=20261125-marca-lateral"></script>
-<script src="ronda.js"></script>
-<script src="app.js?v=20261203-ronda-epi"></script>
+<script src="ronda.js?v=ronda-relatorio"></script>
+<script src="app.js?v=ronda-relatorio"></script>
 <script src="cotacoes.js"></script>
 <script src="dashboard.js"></script>
 <script src="cotacao-dashboard.js"></script>

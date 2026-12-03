@@ -2,10 +2,12 @@ const rondaEpi = (() => {
   const el = id => document.getElementById('ronda' + id);
   const estados = {
     emUso: 'Em uso',
+    comDesvio: 'Com desvio',
     semUso: 'Sem uso',
     inadequado: 'Uso inadequado',
     naoObservado: 'Não observado'
   };
+  const tiposDesvio = ['semUso', 'inadequado'];
   const dataHora = new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo'
   });
@@ -50,6 +52,78 @@ const rondaEpi = (() => {
       .map(perfil => perfil.atividade));
   }
 
+  function criarSeletorDeDesvios(nomeEpi) {
+    const painel = document.createElement('fieldset');
+    painel.className = 'ronda-desvios';
+    painel.hidden = true;
+    const legenda = document.createElement('legend');
+    legenda.textContent = 'Colaboradores com desvio';
+    const busca = document.createElement('input');
+    busca.type = 'search';
+    busca.placeholder = 'Buscar por nome';
+    busca.setAttribute('aria-label', 'Buscar colaborador para ' + nomeEpi);
+    const resultados = document.createElement('div');
+    resultados.className = 'ronda-resultados';
+    const escolhidos = document.createElement('div');
+    const selecao = new Map();
+    const pessoas = collaborators.filter(pessoa => String(pessoa.cargoId) === el('Cargo').value && pessoa.nome);
+    painel.append(legenda, busca, resultados, escolhidos);
+
+    function exibirResultados() {
+      resultados.replaceChildren();
+      const termo = normKey(busca.value);
+      if (!termo) {
+        if (!pessoas.length) resultados.textContent = 'Nenhum colaborador ativo cadastrado neste cargo.';
+        return;
+      }
+      const encontrados = pessoas.filter(pessoa => normKey(pessoa.nome).includes(termo) && !selecao.has(pessoa.id));
+      if (!encontrados.length) resultados.textContent = 'Nenhum colaborador disponível com esse nome.';
+      for (const pessoa of encontrados.slice(0, 20)) {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'btn btn-light';
+        botao.textContent = pessoa.nome;
+        botao.addEventListener('click', () => {
+          const linha = document.createElement('div');
+          linha.className = 'ronda-pessoa';
+          const campo = document.createElement('label');
+          const nome = document.createElement('span');
+          nome.textContent = pessoa.nome;
+          const status = document.createElement('select');
+          status.required = true;
+          status.append(new Option('Selecione o desvio', ''), ...tiposDesvio
+            .map(estado => new Option(estados[estado], estado)));
+          campo.append(nome, status);
+          const remover = document.createElement('button');
+          remover.type = 'button';
+          remover.className = 'btn btn-light';
+          remover.textContent = 'Remover';
+          remover.setAttribute('aria-label', 'Remover ' + pessoa.nome);
+          remover.addEventListener('click', () => {
+            selecao.delete(pessoa.id);
+            linha.remove();
+            exibirResultados();
+            busca.focus();
+          });
+          linha.append(campo, remover);
+          escolhidos.append(linha);
+          selecao.set(pessoa.id, { pessoa, status });
+          busca.value = '';
+          exibirResultados();
+          status.focus();
+        });
+        resultados.append(botao);
+      }
+    }
+
+    busca.addEventListener('input', exibirResultados);
+    busca.addEventListener('keydown', event => {
+      if (event.key === 'Enter') event.preventDefault();
+    });
+    exibirResultados();
+    return { painel, selecao };
+  }
+
   function atualizarItens() {
     seletores = [];
     el('Itens').replaceChildren();
@@ -90,11 +164,17 @@ const rondaEpi = (() => {
       nome.textContent = item.nome;
       const seletor = document.createElement('select');
       seletor.required = true;
-      seletor.append(new Option('Selecione o status', ''), ...Object.entries(estados)
-        .map(([valor, texto]) => new Option(texto, valor)));
+      seletor.append(new Option('Selecione o status', ''), ...['emUso', 'comDesvio', 'naoObservado']
+        .map(valor => new Option(estados[valor], valor)));
       linha.append(nome, seletor);
-      el('Itens').append(linha);
-      seletores.push({ item, seletor });
+      const { painel, selecao } = criarSeletorDeDesvios(item.nome);
+      seletor.addEventListener('change', () => {
+        painel.hidden = seletor.value !== 'comDesvio';
+        painel.disabled = painel.hidden;
+      });
+      painel.disabled = true;
+      el('Itens').append(linha, painel);
+      seletores.push({ item, seletor, selecao });
     }
 
     el('Orientacao').textContent = !perfil
@@ -139,6 +219,68 @@ const rondaEpi = (() => {
     }
   }
 
+  function linhasRelatorio(registro) {
+    return registro.itens.flatMap(item => item.desvios?.length
+      ? item.desvios.map(desvio => [item.nome, estados[desvio.estado], desvio.nome])
+      : [[item.nome, estados[item.estado], '—']]);
+  }
+
+  function resumoRelatorio(registro) {
+    if (!registro.quantidade) return 'Quantidade de colaboradores observados indisponível.';
+    const desvios = registro.itens.reduce((total, item) => total + (item.desvios?.length || 0), 0);
+    return 'Colaboradores observados: ' + registro.quantidade + ' · Desvios registrados: ' + desvios;
+  }
+
+  function imprimirRelatorio(registro) {
+    const janela = window.open('', '_blank', 'popup');
+    if (!janela) {
+      mensagem('Permita pop-ups para abrir o relatório.', true);
+      return;
+    }
+    janela.opener = null;
+    const doc = janela.document;
+    doc.documentElement.lang = 'pt-BR';
+    doc.title = 'Relatório de Conferência de EPI';
+    const criar = (tag, texto) => {
+      const no = doc.createElement(tag);
+      no.textContent = texto;
+      return no;
+    };
+    const estilo = criar('style', `
+      body{font:14px Arial,sans-serif;color:#172033;margin:32px}
+      h1{font-size:24px}
+      table{width:100%;border-collapse:collapse;margin:20px 0}
+      th,td{border:1px solid #a9b5c4;padding:9px;text-align:left}
+      th{background:#edf3fa}
+      tr{break-inside:avoid}
+      @page{size:A4;margin:14mm}
+      @media print{body{margin:0}button{display:none}}
+    `);
+    doc.head.append(estilo);
+    const botao = criar('button', 'Imprimir / Salvar PDF');
+    botao.addEventListener('click', () => janela.print());
+    doc.body.append(
+      criar('h1', doc.title),
+      criar('p', registro.empresa || supabaseEmpresaNome),
+      criar('p', dataHora.format(new Date(registro.data))),
+      criar('p', [registro.setor, registro.cargo, registro.atividade].join(' · ')),
+      criar('p', resumoRelatorio(registro))
+    );
+    const tabela = doc.createElement('table');
+    const cabecalho = tabela.createTHead().insertRow();
+    for (const titulo of ['EPI', 'Constatação', 'Colaborador']) {
+      const th = criar('th', titulo);
+      th.scope = 'col';
+      cabecalho.append(th);
+    }
+    const corpo = tabela.createTBody();
+    for (const valores of linhasRelatorio(registro)) {
+      const linha = corpo.insertRow();
+      for (const valor of valores) linha.append(criar('td', valor));
+    }
+    doc.body.append(tabela, botao);
+  }
+
   function atualizarHistorico() {
     el('Historico').replaceChildren();
     if (!chave) return;
@@ -152,12 +294,19 @@ const rondaEpi = (() => {
           dataHora.format(new Date(registro.data)), registro.setor, registro.cargo, registro.atividade
         ].join(' · ');
         const lista = document.createElement('ul');
-        for (const item of registro.itens) {
+        for (const [epi, estado, nome] of linhasRelatorio(registro)) {
           const linha = document.createElement('li');
-          linha.textContent = item.nome + ' — ' + estados[item.estado];
+          linha.textContent = nome === '—' ? epi + ' — ' + estado : epi + ' — ' + estado + ' — ' + nome;
           lista.append(linha);
         }
-        detalhe.append(titulo, lista);
+        const resumo = document.createElement('p');
+        resumo.textContent = resumoRelatorio(registro);
+        const relatorio = document.createElement('button');
+        relatorio.type = 'button';
+        relatorio.className = 'btn btn-light';
+        relatorio.textContent = 'Abrir relatório';
+        relatorio.addEventListener('click', () => imprimirRelatorio(registro));
+        detalhe.append(titulo, resumo, lista, relatorio);
         el('Historico').append(detalhe);
       }
     } catch {
@@ -197,13 +346,40 @@ const rondaEpi = (() => {
     const setor = el('Setor').value.trim();
     const atividade = el('Atividade').value.trim();
     if (!chave || !setor || !atividade || !seletores.length) return;
-    const itens = seletores.map(({ item, seletor }) => ({ nome: item.nome, estado: seletor.value }));
-    if (itens.some(item => !Object.hasOwn(estados, item.estado))) return;
-    const registro = { setor, atividade, cargo: el('Cargo').selectedOptions[0].text,
-      data: new Date().toISOString(), itens };
+    const quantidade = el('Quantidade').valueAsNumber;
+    if (!Number.isSafeInteger(quantidade) || quantidade < 1) return;
+    const pessoasComDesvio = new Set();
+    const itens = [];
+    for (const { item, seletor, selecao } of seletores) {
+      if (!Object.hasOwn(estados, seletor.value)) return;
+      const desvios = [];
+      if (seletor.value === 'comDesvio') {
+        if (!selecao.size) {
+          mensagem('Selecione quem apresentou desvio em ' + item.nome + '.', true);
+          seletor.focus();
+          return;
+        }
+        for (const { pessoa, status } of selecao.values()) {
+          if (!tiposDesvio.includes(status.value)) return;
+          pessoasComDesvio.add(pessoa.id);
+          desvios.push({ nome: pessoa.nome, estado: status.value });
+        }
+      }
+      itens.push({ nome: item.nome, estado: seletor.value, desvios });
+    }
+    if (pessoasComDesvio.size > quantidade) {
+      mensagem('O total observado é menor que o número de colaboradores identificados nos desvios.', true);
+      el('Quantidade').focus();
+      return;
+    }
+    const registro = { setor, atividade, quantidade, empresa: supabaseEmpresaNome,
+      cargo: el('Cargo').selectedOptions[0].text, data: new Date().toISOString(), itens };
     if (!gravar(dados => dados.historico.unshift(registro))) return;
-    for (const { seletor } of seletores) seletor.value = '';
+    el('Quantidade').value = '';
+    atualizarItens();
     atualizarHistorico();
+    el('Historico').closest('details').open = true;
+    el('Historico').firstElementChild.open = true;
     mensagem('Conferência salva neste navegador.');
   });
 

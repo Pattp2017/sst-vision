@@ -163,7 +163,7 @@ async function carregarCadastrosSupabase(){
   supabaseItensPorNome=new Map(items.map(i=>[normKey(i.nome),i.id]));
   cargos=(rc.data||[]).map(c=>c.nome);
   supabaseCargosPorNome=new Map((rc.data||[]).map(c=>[normKey(c.nome),c.id]));
-  collaborators=(rco.data||[]).map(c=>({id:c.id,nome:c.nome||'',cpf:c.cpf||'',cargo:c.epi_cargos?.nome||'',admissao:c.data_admissao||'',tipoCadastro:c.tipo_cadastro||'INICIAL'}));
+  collaborators=(rco.data||[]).map(c=>({id:c.id,nome:c.nome||'',cpf:c.cpf||'',cargo:c.epi_cargos?.nome||'',cargoId:c.cargo_id,admissao:c.data_admissao||'',tipoCadastro:c.tipo_cadastro||'INICIAL'}));
   matrix=(rm.data||[]).filter(x=>x.epi_cargos?.nome&&x.epi_itens?.nome).map(x=>({id:x.id,cargo:x.epi_cargos.nome,item:x.epi_itens.nome,quantidade:Number(x.quantidade_inicial)||1}));
   renderCargoOptions(); renderMatrix(); renderItemCategoryFilter(); populateItemSelect(); renderItems(); renderColabs();
   populateEntradaProdutos(); populateSaidaProdutos(); populateSaidaColaboradores(); populateAdmissaoColaboradores(); populateFichaColaboradores(); populateOutrosFichaColaboradores(); populateHistoricoProdutos();
