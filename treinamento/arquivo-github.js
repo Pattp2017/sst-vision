@@ -271,6 +271,12 @@
     }finally{iframe.remove();}
   }
   function vencEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function vencNomeParticipante(nome) {
+    const conectivos = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+    return String(nome ?? '').toLocaleLowerCase('pt-BR').replace(/\p{L}+/gu, palavra =>
+      conectivos.has(palavra) ? palavra : palavra[0].toLocaleUpperCase('pt-BR') + palavra.slice(1)
+    );
+  }
   function vencData(v){return v?String(v).slice(0,10).split('-').reverse().join('/'):'Não definida';}
   function vencSomarMeses(data,meses){const n=Number(meses);if(!data||!Number.isInteger(n)||n<=0)return null;const [y,m,d]=String(data).slice(0,10).split('-').map(Number),a=new Date(Date.UTC(y,m-1+n,1));a.setUTCDate(Math.min(d,new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+1,0)).getUTCDate()));return a.toISOString().slice(0,10);}
   window.gerarControleVencimentosClienteGithub=async function(ev,raizExistente=null,opcoes={}){
@@ -295,7 +301,7 @@
       const grupos=new Map();for(const d of registros){const k=d.treinamento||'Treinamento';if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(d);}
       const blocos=[...grupos].map(([nome,lista])=>{
         const edicoes=new Map();for(const d of lista){const chave=[d.inicio,d.data,d.venc,d.situacao].join('|');if(!edicoes.has(chave))edicoes.set(chave,[]);edicoes.get(chave).push(d);}
-        return '<div class="treinamento"><h2>'+vencEsc(nome)+'</h2>'+[...edicoes.values()].map(grupo=>{const d=grupo[0];return '<div class="grupo"><div class="info"><span><small>Período de realização</small><b>'+(d.inicio&&d.data?vencData(d.inicio)+' a '+vencData(d.data):vencData(d.data||d.inicio))+'</b></span><span><small>Vencimento</small><b>'+vencData(d.venc)+'</b></span><span><small>Situação</small><b>'+vencEsc(d.situacao)+'</b></span></div><div class="participantes"><strong>Participantes</strong><ol>'+grupo.map(x=>'<li>'+vencEsc(x.nome)+'</li>').join('')+'</ol></div></div>';}).join('')+'</div>';
+        return '<div class="treinamento"><h2>'+vencEsc(nome)+'</h2>'+[...edicoes.values()].map(grupo=>{const d=grupo[0];return '<div class="grupo"><div class="info"><span><small>Período de realização</small><b>'+(d.inicio&&d.data?vencData(d.inicio)+' a '+vencData(d.data):vencData(d.data||d.inicio))+'</b></span><span><small>Vencimento</small><b>'+vencData(d.venc)+'</b></span><span><small>Situação</small><b>'+vencEsc(d.situacao)+'</b></span></div><div class="participantes"><strong>Participantes</strong><ol>'+grupo.map(x=>'<li>'+vencEsc(vencNomeParticipante(x.nome))+'</li>').join('')+'</ol></div></div>';}).join('')+'</div>';
       }).join('');
       const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,sans-serif;color:#24332b;font-size:11px}main{width:100%;padding:0;margin:0}h1{font-size:19px;color:#205c42;margin:0 0 7px}.cabecalho{margin:0 0 12px}.cabecalho p{margin:4px 0}.resumo{background:#edf5ef;padding:10px;margin:10px 0 14px;font-size:10px}.treinamento{margin:0 0 15px;break-inside:auto}.treinamento h2{font-size:13px;background:#e2efe6;color:#1d4c37;padding:8px;margin:0;break-after:avoid}.grupo{margin:0 0 8px;break-inside:auto}.info{display:flex;gap:12px;padding:8px 10px;border:1px solid #e1e9e3;break-inside:avoid}.info span{flex:1}.info small{display:block;color:#607267;font-size:9px;margin-bottom:4px}.info b{font-size:11px}.participantes{padding:8px 12px}.participantes strong{font-size:10px}.participantes ol{margin:6px 0 0;padding-left:23px;columns:2;column-gap:18px}.participantes li{padding:3px 0;break-inside:avoid}.nota{font-size:9px;color:#59665d;margin-top:14px}</style></head><body><main><div class="cabecalho"><h1>CONTROLE GERAL DE VENCIMENTOS</h1><p><b>Cliente:</b> '+vencEsc(ev.empresa)+'</p></div>'+blocos+'<p class="nota">Prazos calculados conforme a validade cadastrada no sistema. Conferir as exigências normativas antes de programar reciclagens.</p></main></body></html>';
       aviso.querySelector('#controleVencStatus').textContent='Gerando PDF consolidado...';
