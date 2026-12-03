@@ -36,7 +36,7 @@
   function atualizarInstrutores(){const sel=document.getElementById('agTreinamento'),atual=document.getElementById('agInstrutor')?.value||'',t=treinamentos.find(x=>String(x.id)===String(sel?.value||'')),req=requisitoInstrutor(t),lista=req?instrutores.filter(i=>i[req]===true):instrutores;preencherSelect('agInstrutor',lista,'nome');if(lista.some(i=>String(i.id)===String(atual)))document.getElementById('agInstrutor').value=atual;}
   function preencherDadosTreinamento(){const t=treinamentos.find(x=>String(x.id)===String(document.getElementById('agTreinamento')?.value||''));document.getElementById('agCarga').value=t?.carga_horaria_padrao??'';calcularDataFinal();atualizarInstrutores();}
   function renderStatus(){return configurado()?'<span class="status">Supabase configurado</span>':'<span class="status status-alerta">Falta configurar Supabase</span>';}
-  function htmlAgenda(){return `<div class="card"><div class="agenda-topo"><div>${renderStatus()}<h2 style="margin-top:12px">📅 Agenda de Treinamentos</h2></div><div class="agenda-controles"><button class="btn" id="mesAnterior">◀</button><strong id="mesAno"></strong><button class="btn" id="mesSeguinte">▶</button></div></div><div id="avisoAgenda" class="aviso"></div><div class="agenda-filtros" style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr) auto;gap:10px;align-items:end;margin:12px 0 14px"><label style="margin:0">Consultor<select id="filtroConsultor"><option value="">Todos os consultores</option></select></label><label style="margin:0">Cliente<input id="filtroCliente" type="search" autocomplete="off" placeholder="Digite qualquer parte do nome"></label><button class="btn" id="limparFiltrosAgenda" type="button">Limpar filtros</button><button class="btn" id="abrirExclusaoLote" type="button" title="Ctrl+Delete">🗑️ Excluir em lote</button><button class="btn" id="abrirCorrecaoNome" type="button">Corrigir nome nas turmas</button></div><div class="agenda-semana"><div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div></div><div id="gradeAgenda" class="agenda-grade"></div></div><div id="modalAgenda" class="modal oculto"><div class="modal-box"><h3 id="tituloModalAgenda">Novo agendamento</h3><p style="margin-top:-6px;color:#6c757d;font-size:13px">Jornada padrão: 08:00 às 13:00 e 14:00 às 17:00 (8 horas/dia).</p><div class="grid-form"><label>Data inicial<input id="agData" type="date"></label><label>Data final<input id="agDataFim" type="date" readonly></label><label>Empresa<input id="agEmpresaBusca" list="agEmpresasLista" autocomplete="off" placeholder="Digite qualquer parte do nome"><datalist id="agEmpresasLista"></datalist><input id="agEmpresa" type="hidden"></label><label>Treinamento<select id="agTreinamento"><option>Carregando...</option></select></label><label>Carga horária<input id="agCarga" type="number" readonly></label><label>Instrutor<select id="agInstrutor"><option>Carregando...</option></select></label><label class="full">Importação de participantes<textarea id="agParticipantes" rows="5" placeholder="Nome;CPF, um por linha"></textarea><small style="display:block;margin-top:4px;color:#6c757d">Opcional. Se informar participantes, a turma será criada automaticamente. Caso contrário, apenas o agendamento será salvo.</small></label></div><div class="acoes"><button class="btn secundario" id="fecharAgenda">Cancelar</button><button class="btn primario" id="salvarAgenda">Salvar</button></div></div></div>`;}
+  function htmlAgenda(){return `<div class="card"><div class="agenda-topo"><div>${renderStatus()}<h2 style="margin-top:12px">📅 Agenda de Treinamentos</h2></div><div class="agenda-controles"><button class="btn" id="mesAnterior">◀</button><strong id="mesAno"></strong><button class="btn" id="mesSeguinte">▶</button></div></div><div id="avisoAgenda" class="aviso"></div><div class="agenda-filtros" style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr) auto;gap:10px;align-items:end;margin:12px 0 14px"><label style="margin:0">Consultor<select id="filtroConsultor"><option value="">Todos os consultores</option></select></label><label style="margin:0">Cliente<input id="filtroCliente" type="search" autocomplete="off" placeholder="Digite qualquer parte do nome"></label><button class="btn" id="limparFiltrosAgenda" type="button">Limpar filtros</button><button class="btn" id="abrirExclusaoLote" type="button" title="Ctrl+Delete">🗑️ Excluir em lote</button><button class="btn" id="abrirCorrecaoNome" type="button">Corrigir nome nas turmas</button><button class="btn" id="abrirParticipanteLote" type="button">Adicionar participante em lote</button></div><div class="agenda-semana"><div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div></div><div id="gradeAgenda" class="agenda-grade"></div></div><div id="modalAgenda" class="modal oculto"><div class="modal-box"><h3 id="tituloModalAgenda">Novo agendamento</h3><p style="margin-top:-6px;color:#6c757d;font-size:13px">Jornada padrão: 08:00 às 13:00 e 14:00 às 17:00 (8 horas/dia).</p><div class="grid-form"><label>Data inicial<input id="agData" type="date"></label><label>Data final<input id="agDataFim" type="date" readonly></label><label>Empresa<input id="agEmpresaBusca" list="agEmpresasLista" autocomplete="off" placeholder="Digite qualquer parte do nome"><datalist id="agEmpresasLista"></datalist><input id="agEmpresa" type="hidden"></label><label>Treinamento<select id="agTreinamento"><option>Carregando...</option></select></label><label>Carga horária<input id="agCarga" type="number" readonly></label><label>Instrutor<select id="agInstrutor"><option>Carregando...</option></select></label><label class="full">Importação de participantes<textarea id="agParticipantes" rows="5" placeholder="Nome;CPF, um por linha"></textarea><small style="display:block;margin-top:4px;color:#6c757d">Opcional. Se informar participantes, a turma será criada automaticamente. Caso contrário, apenas o agendamento será salvo.</small></label></div><div class="acoes"><button class="btn secundario" id="fecharAgenda">Cancelar</button><button class="btn primario" id="salvarAgenda">Salvar</button></div></div></div>`;}
   function limparModal(){eventoEditando=null;document.getElementById('tituloModalAgenda').textContent='Novo agendamento';document.getElementById('salvarAgenda').textContent='Salvar';['agEmpresa','agEmpresaBusca','agCarga','agInstrutor','agParticipantes','agTreinamento'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});}
   function abrirModal(dataISO){if(!configurado())return;if(!window.FeriadosTreinamento?.pronto)return alert('Carregue os feriados antes de agendar.');const d=proximoDiaUtil(criarDataLocal(dataISO));dataISO=iso(d);limparModal();document.getElementById('agData').value=dataISO;document.getElementById('agDataFim').value=dataISO;document.getElementById('modalAgenda').classList.remove('oculto');}
   function abrirEdicao(ev){if(String(ev.status||'').toLowerCase()==='cancelado')return alert('Agendamento cancelado não pode ser editado.');eventoEditando=ev;document.getElementById('tituloModalAgenda').textContent='Editar agendamento';document.getElementById('salvarAgenda').textContent='Atualizar';document.getElementById('agData').value=ev.data_inicio||'';document.getElementById('agDataFim').value=ev.data_fim||'';document.getElementById('agEmpresa').value=ev.empresa_id||empresas.find(x=>x.nome===ev.empresa)?.id||'';const empAtual=empresas.find(x=>String(x.id)===String(document.getElementById('agEmpresa').value));const buscaEmpresa=document.getElementById('agEmpresaBusca');if(buscaEmpresa)buscaEmpresa.value=empAtual?.nome||ev.empresa||'';document.getElementById('agTreinamento').value=ev.treinamento_id||treinamentos.find(x=>x.nome===ev.treinamento)?.id||'';document.getElementById('agCarga').value=ev.carga_horaria??'';document.getElementById('agInstrutor').value=ev.instrutor_id||instrutores.find(x=>x.nome===ev.instrutor)?.id||'';document.getElementById('agParticipantes').value='';document.getElementById('agParticipantes').disabled=true;document.getElementById('modalAgenda').classList.remove('oculto');}
@@ -58,6 +58,213 @@
     if (String(porCpf.get(cpf)?.id) !== String(pessoa.id)) return vinculo;
     const formatado = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
     return vinculo + ',and(pessoa_id.is.null,cpf.in.(' + cpf + ',' + formatado + '))';
+  }
+
+  function abrirParticipanteLote() {
+    const dialogo = document.createElement('dialog');
+    dialogo.className = 'modal-box';
+    dialogo.style.cssText = 'width:min(780px,94vw);max-height:85vh;border:1px solid #ddd;border-radius:12px';
+    dialogo.setAttribute('aria-labelledby', 'tituloParticipanteLote');
+    dialogo.innerHTML = `
+      <h3 id="tituloParticipanteLote">Adicionar participante em lote</h3>
+      <form>
+        <label>Nome ou CPF<input type="search" required autocomplete="off"></label>
+        <button class="btn" type="submit">Buscar</button>
+      </form>
+      <p role="status" aria-live="polite"></p>
+      <label data-pessoas hidden>Pessoa cadastrada<select></select></label>
+      <section hidden>
+        <label>Filtrar turmas<input type="search" placeholder="Cliente, treinamento, código ou data"></label>
+        <p data-selecao aria-live="polite"></p>
+        <div data-turmas style="max-height:38vh;overflow:auto"></div>
+        <button class="btn" type="button" data-mais hidden>Mostrar mais turmas</button>
+      </section>
+      <div class="acoes">
+        <button class="btn" type="button" data-fechar>Fechar</button>
+        <button class="btn primario" type="button" data-incluir disabled>Adicionar às turmas selecionadas</button>
+      </div>`;
+    const form = dialogo.querySelector('form');
+    const campo = form.querySelector('input');
+    const status = dialogo.querySelector('[role=status]');
+    const seletor = dialogo.querySelector('select');
+    const painel = dialogo.querySelector('section');
+    const filtro = painel.querySelector('input');
+    const lista = dialogo.querySelector('[data-turmas]');
+    const contador = dialogo.querySelector('[data-selecao]');
+    const mais = dialogo.querySelector('[data-mais]');
+    const fechar = dialogo.querySelector('[data-fechar]');
+    const incluir = dialogo.querySelector('[data-incluir]');
+    const selecionadas = new Set();
+    const normalizar = valor => String(valor ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    let pessoas = [], turmas = [], inscritas = new Set(), pessoa, ocupado = false, limite = 80;
+
+    function atualizarContador() {
+      contador.textContent = selecionadas.size
+        ? selecionadas.size + ' turma(s) selecionada(s). O filtro mantém as seleções anteriores.'
+        : 'Nenhuma turma selecionada.';
+      incluir.disabled = ocupado || !selecionadas.size;
+    }
+
+    function desenharTurmas() {
+      const termo = normalizar(filtro.value);
+      const filtradas = turmas.filter(turma => normalizar(turma.rotulo).includes(termo));
+      lista.replaceChildren();
+      if (!filtradas.length) lista.textContent = 'Nenhuma turma encontrada.';
+      for (const turma of filtradas.slice(0, limite)) {
+        const linha = document.createElement('label');
+        linha.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0;padding:8px 0';
+        const campoTurma = document.createElement('input');
+        campoTurma.type = 'checkbox';
+        campoTurma.style.cssText = 'width:auto;margin:0';
+        campoTurma.checked = selecionadas.has(turma.id);
+        campoTurma.disabled = ocupado || inscritas.has(turma.id);
+        campoTurma.onchange = () => {
+          if (campoTurma.checked) selecionadas.add(turma.id);
+          else selecionadas.delete(turma.id);
+          atualizarContador();
+        };
+        linha.append(campoTurma, turma.rotulo + (inscritas.has(turma.id) ? ' · Já inscrito' : ''));
+        lista.append(linha);
+      }
+      mais.hidden = filtradas.length <= limite;
+      atualizarContador();
+    }
+
+    async function executar(acao) {
+      ocupado = true;
+      for (const controle of [campo, form.querySelector('button'), seletor, filtro, mais, fechar]) controle.disabled = true;
+      lista.querySelectorAll('input').forEach(input => { input.disabled = true; });
+      atualizarContador();
+      try {
+        await acao();
+      } catch (erro) {
+        status.textContent = 'Não foi possível concluir. ' + erro.message;
+      } finally {
+        ocupado = false;
+        for (const controle of [campo, form.querySelector('button'), seletor, filtro, mais, fechar]) controle.disabled = false;
+        desenharTurmas();
+      }
+    }
+
+    async function consultarPaginas(consulta) {
+      const registros = [];
+      for (let offset = 0;;) {
+        const pagina = await supabaseFetch(consulta + '&limit=500&offset=' + offset) || [];
+        if (!pagina.length) return registros;
+        registros.push(...pagina);
+        offset += pagina.length;
+      }
+    }
+
+    async function consultarInscricoes(cadastro) {
+      const cpf = limparCPFAgenda(cadastro.cpf);
+      const formatado = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+      const correspondencia = 'pessoa_id.eq.' + cadastro.id + ',cpf.in.(' + cpf + ',' + formatado + ')';
+      const registros = await consultarPaginas('treinamento_turma_participantes?select=turma_id&order=id&or=('
+        + encodeURIComponent(correspondencia) + ')');
+      return new Set(registros.map(registro => registro.turma_id));
+    }
+
+    async function escolherPessoa() {
+      painel.hidden = true;
+      selecionadas.clear();
+      pessoa = pessoas.find(cadastro => String(cadastro.id) === seletor.value);
+      if (!pessoa) {
+        status.textContent = 'Selecione a pessoa.';
+        return;
+      }
+      if (!validarCPFAgenda(limparCPFAgenda(pessoa.cpf))) {
+        status.textContent = 'Corrija o CPF desta pessoa no Cadastro de Pessoas antes de incluir.';
+        return;
+      }
+      status.textContent = 'Carregando turmas…';
+      const [registros, existentes] = await Promise.all([
+        consultarPaginas('treinamento_turmas?select=id,codigo,empresa,treinamento,data_inicio,status&order=data_inicio.desc.nullslast,id'),
+        consultarInscricoes(pessoa)
+      ]);
+      turmas = registros.filter(turma => !normalizar(turma.status).startsWith('cancelad')).map(turma => ({
+        id: turma.id,
+        rotulo: [turma.data_inicio?.split('-').reverse().join('/'), turma.empresa, turma.treinamento, turma.codigo || turma.id].filter(Boolean).join(' · ')
+      }));
+      inscritas = existentes;
+      filtro.value = '';
+      limite = 80;
+      painel.hidden = false;
+      status.textContent = 'Selecione as turmas para ' + pessoa.nome + '.';
+    }
+
+    form.onsubmit = evento => {
+      evento.preventDefault();
+      executar(async () => {
+        painel.hidden = true;
+        seletor.parentElement.hidden = true;
+        seletor.replaceChildren();
+        selecionadas.clear();
+        pessoa = null;
+        const termo = campo.value.trim();
+        const cpf = limparCPFAgenda(termo);
+        const buscaCpf = /^[\d.\s-]+$/.test(termo);
+        const nome = termo.replace(/[*%_]/g, '').trim();
+        if (buscaCpf ? cpf.length !== 11 : !nome) {
+          status.textContent = 'Informe um nome ou um CPF com 11 dígitos.';
+          return;
+        }
+        status.textContent = 'Buscando pessoas…';
+        const formatado = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+        const consulta = buscaCpf ? 'cpf=in.(' + cpf + ',' + formatado + ')' : 'nome=ilike.' + encodeURIComponent('*' + nome + '*');
+        pessoas = await supabaseFetch('treinamento_pessoas?select=id,nome,cpf&limit=51&order=nome,id&' + consulta) || [];
+        if (!pessoas.length || pessoas.length > 50) {
+          status.textContent = pessoas.length ? 'Refine a busca ou informe o CPF.' : 'Nenhuma pessoa encontrada.';
+          return;
+        }
+        seletor.append(new Option('Selecione a pessoa', ''));
+        for (const cadastro of pessoas) {
+          const finalCpf = limparCPFAgenda(cadastro.cpf).slice(-4);
+          seletor.append(new Option(cadastro.nome + (finalCpf ? ' · CPF final ' + finalCpf : ''), cadastro.id));
+        }
+        seletor.parentElement.hidden = false;
+        if (pessoas.length === 1) {
+          seletor.value = pessoas[0].id;
+          await escolherPessoa();
+        } else status.textContent = 'Selecione a pessoa.';
+      });
+    };
+    seletor.onchange = () => executar(escolherPessoa);
+    filtro.oninput = () => { limite = 80; desenharTurmas(); };
+    mais.onclick = () => { limite += 80; desenharTurmas(); };
+    incluir.onclick = () => {
+      if (ocupado || !pessoa || !selecionadas.size) return;
+      executar(async () => {
+        const [cadastro] = await supabaseFetch('treinamento_pessoas?select=id,nome,cpf&id=eq.' + encodeURIComponent(pessoa.id)) || [];
+        if (!cadastro || cadastro.nome !== pessoa.nome || cadastro.cpf !== pessoa.cpf) {
+          throw new Error('O cadastro mudou. Busque a pessoa novamente.');
+        }
+        inscritas = await consultarInscricoes(cadastro);
+        const cpf = limparCPFAgenda(cadastro.cpf);
+        const linhas = [...selecionadas].filter(id => !inscritas.has(id)).map(turma_id => ({
+          turma_id, pessoa_id: cadastro.id, nome: cadastro.nome, cpf
+        }));
+        const registros = linhas.length ? await supabaseFetch(
+          'treinamento_turma_participantes?on_conflict=turma_id,cpf&select=turma_id',
+          {
+            method: 'POST',
+            headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+            body: JSON.stringify(linhas)
+          }
+        ) || [] : [];
+        const incluidas = new Set(registros.map(registro => registro.turma_id));
+        const puladas = selecionadas.size - incluidas.size;
+        for (const id of selecionadas) inscritas.add(id);
+        selecionadas.clear();
+        status.textContent = cadastro.nome + ': inclusão em ' + incluidas.size + ' turma(s).'
+          + (puladas ? ' ' + puladas + ' já tinha(m) a inscrição.' : '');
+      });
+    };
+    fechar.onclick = () => dialogo.close();
+    dialogo.addEventListener('cancel', evento => { if (ocupado) evento.preventDefault(); });
+    dialogo.addEventListener('close', () => dialogo.remove());
+    document.body.append(dialogo);
+    dialogo.showModal();
   }
 
   function abrirCorrecaoNome() {
@@ -445,6 +652,6 @@
     document.addEventListener('keydown',e=>{if(!document.getElementById('gradeAgenda')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='g'){e.preventDefault();abrirGeracaoLote();}if((e.ctrlKey||e.metaKey)&&e.key==='Delete'){e.preventDefault();abrirExclusaoLote();}});
   }
   window.addEventListener('feriadosAtualizados',async()=>{if(!document.getElementById('gradeAgenda'))return;try{await carregarEventos();calcularDataFinal();}catch(e){document.getElementById('avisoAgenda').textContent='Erro ao atualizar datas: '+e.message;}});
-  window.renderAgendaGithub=async function(){configurarAtalhoGeracaoLote();const area=document.getElementById('conteudoPrincipal');area.innerHTML=htmlAgenda();document.getElementById('abrirExclusaoLote').onclick=abrirExclusaoLote;document.getElementById('abrirCorrecaoNome').onclick=abrirCorrecaoNome;document.getElementById('mesAnterior').onclick=()=>{dataAtual.setMonth(dataAtual.getMonth()-1);desenhar();};document.getElementById('mesSeguinte').onclick=()=>{dataAtual.setMonth(dataAtual.getMonth()+1);desenhar();};document.getElementById('fecharAgenda').onclick=fecharModal;document.getElementById('salvarAgenda').onclick=salvar;document.getElementById('agData').onchange=calcularDataFinal;document.getElementById('agTreinamento').onchange=preencherDadosTreinamento;desenhar();if(!configurado())return;try{await Promise.all([carregarTreinamentos(),carregarCadastros(),window.FeriadosTreinamento.carregar()]);preencherSelect('agTreinamento',treinamentos,'nome');prepararBuscaEmpresas();atualizarInstrutores();preencherFiltrosAgenda();await carregarEventos();}catch(e){document.getElementById('avisoAgenda').textContent='Erro ao carregar dados: '+e.message;}};
+  window.renderAgendaGithub=async function(){configurarAtalhoGeracaoLote();const area=document.getElementById('conteudoPrincipal');area.innerHTML=htmlAgenda();document.getElementById('abrirExclusaoLote').onclick=abrirExclusaoLote;document.getElementById('abrirCorrecaoNome').onclick=abrirCorrecaoNome;document.getElementById('abrirParticipanteLote').onclick=abrirParticipanteLote;document.getElementById('mesAnterior').onclick=()=>{dataAtual.setMonth(dataAtual.getMonth()-1);desenhar();};document.getElementById('mesSeguinte').onclick=()=>{dataAtual.setMonth(dataAtual.getMonth()+1);desenhar();};document.getElementById('fecharAgenda').onclick=fecharModal;document.getElementById('salvarAgenda').onclick=salvar;document.getElementById('agData').onchange=calcularDataFinal;document.getElementById('agTreinamento').onchange=preencherDadosTreinamento;desenhar();if(!configurado())return;try{await Promise.all([carregarTreinamentos(),carregarCadastros(),window.FeriadosTreinamento.carregar()]);preencherSelect('agTreinamento',treinamentos,'nome');prepararBuscaEmpresas();atualizarInstrutores();preencherFiltrosAgenda();await carregarEventos();}catch(e){document.getElementById('avisoAgenda').textContent='Erro ao carregar dados: '+e.message;}};
 })();
 
