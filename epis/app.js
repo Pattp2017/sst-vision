@@ -169,7 +169,16 @@ async function carregarCadastrosSupabase(){
   populateEntradaProdutos(); populateSaidaProdutos(); populateSaidaColaboradores(); populateAdmissaoColaboradores(); populateFichaColaboradores(); populateOutrosFichaColaboradores(); populateHistoricoProdutos();
   renderAdmissao(); renderFichaEntregas(); renderOutrosFichaEntregas(); if(typeof populateProgramacaoColaboradores==='function') populateProgramacaoColaboradores();
 }
-async function recarregarCadastrosSupabase(){try{await carregarCadastrosSupabase();}catch(e){console.error(e);alert('Erro ao carregar cadastros do Supabase: '+(e.message||e));}}
+async function recarregarCadastrosSupabase(){
+  try {
+    await carregarCadastrosSupabase();
+    return true;
+  } catch(e) {
+    console.error(e);
+    alert('Erro ao carregar cadastros do Supabase: '+(e.message||e));
+    return false;
+  }
+}
 
 const cargoSelect=document.getElementById('cargoSelect');
 const matrixBody=document.getElementById('matrixBody');
@@ -1790,6 +1799,7 @@ document.querySelectorAll('.nav-parent').forEach(btn=>btn.onclick=()=>{
 });
 
 const PAGE_CFG={
+  rondaEpi:['Ronda de EPI','Consulte os EPIs previstos e registre o uso observado em campo.'],
   matriz:['Matriz Cargo × Itens','Defina o que cada cargo precisa receber.'],
   itens:['Cadastro de Itens','Inclua e edite a base de EPIs, uniformes e outros itens.'],
   colaboradores:['Colaboradores','Cadastre e identifique admissões para preparar a carga inicial.'],
@@ -1822,6 +1832,7 @@ function openPage(page, updateHash=true){
   document.getElementById(page).classList.add('active');
   document.getElementById('pageTitle').textContent=PAGE_CFG[page][0];
   document.getElementById('pageSubtitle').textContent=PAGE_CFG[page][1];
+  if(page==='rondaEpi') rondaEpi.abrir();
 
   if(updateHash && location.hash!==`#${page}`) location.hash=page;
 }
@@ -1961,7 +1972,7 @@ async function iniciarSistemaAutenticado(session,empresaId,empresaNome){
   document.getElementById('authScreen').style.display='none';
   document.getElementById('mainApp').classList.remove('auth-hidden');
 
-  await recarregarCadastrosSupabase();
+  if(await recarregarCadastrosSupabase()) rondaEpi.definirContexto(session.user.id, empresaId);
   updateEntradaRules();
   updateSaidaRules();
   renderEntradas();
@@ -1985,6 +1996,7 @@ async function iniciarSistemaAutenticado(session,empresaId,empresaNome){
 }
 
 function mostrarLogin(){
+  rondaEpi.definirContexto();
   document.getElementById('mainApp').classList.add('auth-hidden');
   document.getElementById('authScreen').style.display='flex';
 
