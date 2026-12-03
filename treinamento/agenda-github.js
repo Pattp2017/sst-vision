@@ -245,19 +245,22 @@
           turma_id, pessoa_id: cadastro.id, nome: cadastro.nome, cpf
         }));
         const registros = linhas.length ? await supabaseFetch(
-          'treinamento_turma_participantes?on_conflict=turma_id,cpf&select=turma_id',
+          'treinamento_turma_participantes?select=turma_id',
           {
             method: 'POST',
-            headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+            headers: { Prefer: 'return=representation' },
             body: JSON.stringify(linhas)
           }
         ) || [] : [];
         const incluidas = new Set(registros.map(registro => registro.turma_id));
-        const puladas = selecionadas.size - incluidas.size;
-        for (const id of selecionadas) inscritas.add(id);
-        selecionadas.clear();
+        const puladas = selecionadas.size - linhas.length;
+        for (const id of incluidas) inscritas.add(id);
+        for (const id of selecionadas) {
+          if (inscritas.has(id)) selecionadas.delete(id);
+        }
         status.textContent = cadastro.nome + ': inclusão em ' + incluidas.size + ' turma(s).'
-          + (puladas ? ' ' + puladas + ' já tinha(m) a inscrição.' : '');
+          + (puladas ? ' ' + puladas + ' já tinha(m) a inscrição.' : '')
+          + (selecionadas.size ? ' Confira as turmas que continuam selecionadas.' : '');
       });
     };
     fechar.onclick = () => dialogo.close();
