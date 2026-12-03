@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>EPIs | SST Vision</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=ronda-epi">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="../css/navigation-layout.css"><script src="../js/navigation.js" defer></script></head>
 <body>
@@ -40,6 +40,13 @@
     <div class="brand">Vision<small>Controle de EPIs e Itens · arquivo único</small></div>
     <div class="nav"><a class="nav-child" href="../index.html" style="display:block;text-decoration:none">← SST Vision</a>
       <a class="nav-child" href="../cadastros/index.html?grupo=epis" style="display:block;text-decoration:none">Cadastros</a>
+
+      <div class="nav-group">
+        <button class="nav-parent" type="button"><span>Inspeções</span><span class="arrow">▶</span></button>
+        <div class="nav-children">
+          <button class="nav-child" type="button" data-page="rondaEpi">Ronda de EPI</button>
+        </div>
+      </div>
 
       <div class="nav-group">
         <button class="nav-parent" type="button"><span>Estoque</span><span class="arrow">▶</span></button>
@@ -89,6 +96,36 @@
         <button id="authLogoutBtn" class="btn btn-light" type="button">Sair</button>
       </div>
     </div>
+
+    <section id="rondaEpi" class="page">
+      <form id="rondaForm" class="card">
+        <div class="ronda-fields">
+          <label class="field">Setor <input id="rondaSetor" required maxlength="120" list="rondaSetores"></label>
+          <label class="field">Cargo <select id="rondaCargo" required></select></label>
+          <label class="field">Atividade <input id="rondaAtividade" required maxlength="120" list="rondaAtividades"></label>
+        </div>
+        <datalist id="rondaSetores"></datalist>
+        <datalist id="rondaAtividades"></datalist>
+        <p id="rondaOrientacao" class="muted"></p>
+        <details id="rondaConfig" hidden>
+          <summary>Configurar EPIs da atividade</summary>
+          <p>Marque os EPIs previstos para esta atividade conforme a documentação da empresa.</p>
+          <div id="rondaOpcoes" class="ronda-options"></div>
+          <button type="button" id="rondaSalvarPerfil" class="btn btn-light">Salvar lista da atividade</button>
+        </details>
+        <div id="rondaItens" class="ronda-items"></div>
+        <div class="ronda-actions">
+          <button type="button" id="rondaTodosEmUso" class="btn btn-light" disabled>Marcar todos em uso</button>
+          <button type="submit" id="rondaSalvar" class="btn btn-primary" disabled>Salvar conferência</button>
+        </div>
+        <p id="rondaMensagem" role="status"></p>
+        <p class="muted">As listas por atividade e as conferências ficam neste navegador.</p>
+      </form>
+      <details class="card ronda-history">
+        <summary>Conferências salvas</summary>
+        <div id="rondaHistorico"></div>
+      </details>
+    </section>
 
     <section id="matriz" class="page active">
       <div class="stats">
@@ -876,7 +913,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="../treinamento/supabase-config.js"></script><script src="../js/identidade-relatorios.js?v=20261125-marca-lateral"></script>
-<script src="app.js?v=20261202-login-central"></script>
+<script src="ronda.js"></script>
+<script src="app.js?v=20261203-ronda-epi"></script>
 <script src="cotacoes.js"></script>
 <script src="dashboard.js"></script>
 <script src="cotacao-dashboard.js"></script>
