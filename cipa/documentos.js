@@ -62,7 +62,10 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     exigir(Number.isSafeInteger(totalEmpregados) && totalEmpregados > 0,
       'Informe e salve o número de empregados do estabelecimento para gerar a lista de presença.');
   }
-  if (modelo === 'apuracao') exigir(apuracao && votacao, 'Salve a data da votação e a apuração antes de gerar a ata.');
+  if (modelo === 'apuracao') {
+    exigir(apuracao, 'Clique em Salvar apuração antes de gerar a ata.');
+    exigir(votacao, 'Em Dados e cronograma, preencha a Data da votação e clique em Salvar dados.');
+  }
   if (modelo === 'posse') exigir(posse && composicao, 'Salve a data da posse e a composição antes de gerar a ata.');
 
   papel.replaceChildren();
