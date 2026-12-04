@@ -21,7 +21,7 @@ function avisar(texto) {
   $('aviso').textContent = texto;
 }
 
-function executar(elemento, tarefa) {
+function executar(elemento, tarefa, mostrarErro = avisar) {
   elemento.addEventListener('submit', async evento => {
     evento.preventDefault();
     const botao = evento.submitter;
@@ -29,7 +29,7 @@ function executar(elemento, tarefa) {
     try {
       await tarefa();
     } catch (erro) {
-      avisar(erro.message);
+      mostrarErro(erro.message);
     } finally {
       if (botao) botao.disabled = false;
     }
@@ -416,6 +416,7 @@ function renderizar() {
   const itens = [];
   const votos = [];
   apuracao.reset();
+  $('aviso-apuracao').textContent = '';
   composicao.reset();
   preencher(apuracao, processo.apuracao);
   preencher(composicao, processo.composicao);
@@ -606,6 +607,11 @@ executar(inscricao, () => {
   alterarCandidatos(candidatos, !anterior || anterior.nome !== candidato.nome);
 });
 
+const avisoApuracao = $('aviso-apuracao');
+apuracao.addEventListener('invalid', () => {
+  avisoApuracao.textContent = 'Confira os campos indicados. Informe 0 para as contagens que forem zero.';
+}, true);
+
 executar(apuracao, () => {
   if (!processo.candidatos.length) throw new Error('Cadastre os candidatos antes da apuração.');
   const valores = campos(apuracao);
@@ -624,7 +630,10 @@ executar(apuracao, () => {
     'comissaoAnterior', 'testemunhas', 'observacoes'
   ].map(nome => [nome, valores[nome]]));
   salvar({ apuracao: { ...dadosAta, aptos, brancos, nulos, dia, total, votos, admissoes } }, 'Apuração salva.');
+  avisoApuracao.textContent = 'Apuração salva. A ata está na seção Atas, calendário e cronograma.';
   mostrarClassificacao();
+}, mensagem => {
+  avisoApuracao.textContent = mensagem;
 });
 
 executar(composicao, () => {
