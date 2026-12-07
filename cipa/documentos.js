@@ -1,4 +1,4 @@
-import { classificarCandidatos } from './classificacao.js';
+import { classificarCandidatos, composicaoDosEmpregados, descreverSubstituicao } from './classificacao.js';
 import { qrcode } from '../vendor/qrcode/qrcode.mjs';
 
 const simboloSst = new URL('./seguranca-do-trabalho.webp', import.meta.url).href;
@@ -446,11 +446,11 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
     const nomes = valor => (valor || '').split(/\r?\n/).map(linha => linha.trim()).filter(Boolean);
     const empresaTitulares = nomes(titularesEmpresa);
     const empresaSuplentes = nomes(suplentesEmpresa);
-    const eleitos = classificarCandidatos({ ...processo, candidatos });
+    const eleitos = composicaoDosEmpregados({ ...processo, candidatos }, true);
     const empregadosTitulares = eleitos.filter(item => item.situacao === 'Titular').map(item => item.nome);
     const empregadosSuplentes = eleitos.filter(item => item.situacao === 'Suplente').map(item => item.nome);
     const legadoEmpresa = empresaTitulares.length || empresaSuplentes.length ? [] : nomes(composicao.empregador);
-    const legadoEmpregados = empregadosTitulares.length || empregadosSuplentes.length ? [] : nomes(composicao.empregados);
+    const legadoEmpregados = eleitos.length ? [] : nomes(composicao.empregados);
 
     const dataPorExtenso = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' })
       .format(new Date(posse));
@@ -484,6 +484,9 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
 
     representantes('Representantes indicados pela empresa', empresaTitulares, empresaSuplentes, legadoEmpresa);
     representantes('Representantes eleitos pelos empregados', empregadosTitulares, empregadosSuplentes, legadoEmpregados);
+    for (const evento of processo.substituicoes ?? []) {
+      if (!evento.pendente && !evento.empossado) elemento('p', descreverSubstituicao(evento) + '.');
+    }
     const designacoes = [
       presidenteCipa && 'A empresa designou ' + presidenteCipa + ' para a presidência da CIPA.',
       viceCipa && 'Os representantes eleitos dos empregados escolheram ' + viceCipa + ' para a vice-presidência.',

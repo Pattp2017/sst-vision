@@ -1,5 +1,5 @@
 import { sugerirReunioes } from './calendario.js';
-import { classificarCandidatos } from './classificacao.js';
+import { classificarCandidatos, composicaoDosEmpregados, descreverSubstituicao, sugerirSubstituicao } from './classificacao.js';
 import { dimensionarCipa, montarQuadroCipa } from './dimensionamento.js';
 import { criarGestaoInscricoes } from './inscricoes-admin.js';
 import { prepararDocumento, urlFotoCandidato } from './documentos.js';
@@ -365,6 +365,11 @@ function salvar(alteracoes, mensagem) {
     throw new Error('O processo foi alterado em outra aba. Selecione-o novamente antes de salvar.');
   }
   const atualizado = { ...processo, ...alteracoes };
+  if (processo.substituicoes?.length &&
+      (atualizado.posse !== processo.posse ||
+       JSON.stringify(classificarCandidatos(atualizado)) !== JSON.stringify(classificarCandidatos(processo)))) {
+    throw new Error('A data de posse e a classificação estão vinculadas ao histórico de substituições.');
+  }
   const serializado = JSON.stringify(atualizado);
   try {
     localStorage.setItem(chave, serializado);
@@ -408,10 +413,11 @@ function mostrarClassificacao() {
   });
   $('lista-classificacao-cipa').replaceChildren(...itens);
   $('classificacao-cipa').hidden = !itens.length;
+  mostrarSubstituicoes();
 }
 
 function renderizar() {
-  for (const id of ['candidaturas', 'documentos', 'resultados', 'calendario-reunioes', 'documentos-finais']) $(id).hidden = !versao;
+  for (const id of ['candidaturas', 'documentos', 'resultados', 'substituicoes-cipa', 'calendario-reunioes', 'documentos-finais']) $(id).hidden = !versao;
   if (!versao) return;
   const itens = [];
   const votos = [];
@@ -644,6 +650,134 @@ executar(composicao, () => {
   }
   salvar({ composicao: { ...processo.composicao, ...valores } }, 'Composição salva.');
 });
+
+const formSubstituicao = $('substituicao-cipa');
+const avisoSubstituicao = $('aviso-substituicao');
+
+function membrosAtuais() {
+  return composicaoDosEmpregados(processo).filter(item => ['Titular', 'Suplente'].includes(item.situacao));
+}
+
+function mostrarSubstituicoes() {
+  const membros = membrosAtuais();
+  const historico = processo.substituicoes ?? [];
+  $('substituicoes-cipa').hidden = !processo.apuracao;
+  $('abrir-substituicao').hidden = !membros.length;
+  formSubstituicao.hidden = true;
+  avisoSubstituicao.textContent = '';
+  function linhas(id, textos) {
+    $(id).replaceChildren(...textos.map(texto => {
+      const item = document.createElement('li');
+      item.textContent = texto;
+      return item;
+    }));
+  }
+  linhas('membros-cipa', membros.map(item => item.situacao + ' · ' + item.nome));
+  linhas('historico-substituicoes', historico.map(descreverSubstituicao));
+  const faltam = ['Titular', 'Suplente'].filter((cargo, indice) =>
+    membros.filter(item => item.situacao === cargo).length <
+      Number(indice ? processo.vagasSuplentes : processo.vagasTitulares));
+  $('vacancia-cipa').textContent = historico.some(item => !item.pendente) && faltam.length
+    ? 'Vagas em aberto na representação dos empregados: ' + faltam.join(', ') + '.' : '';
+}
+
+function indisponiveisSelecionados() {
+  return new FormData(formSubstituicao).getAll('indisponivel');
+}
+
+function preencherOcorrenciaPendente() {
+  const pendente = (processo.substituicoes ?? []).find(item =>
+    item.pendente && item.saida === formSubstituicao.elements.saida.value);
+  for (const nome of ['data', 'motivo', 'dataAssuncao', 'ata']) {
+    formSubstituicao.elements[nome].value = pendente?.[nome] ?? '';
+  }
+  formSubstituicao.elements.etapa.value = pendente ? (pendente.empossado ? 'depois' : 'antes') : '';
+  formSubstituicao.elements.validado.checked = false;
+  for (const campo of formSubstituicao.querySelectorAll('[name="indisponivel"]')) {
+    campo.checked = pendente?.indisponiveis.includes(campo.value) ?? false;
+  }
+}
+
+function mostrarSugestaoSubstituicao() {
+  const sugestao = $('sugestao-substituicao');
+  const saida = formSubstituicao.elements.saida.value;
+  sugestao.textContent = '';
+  if (!saida) return;
+  try {
+    const { membro, titular, suplente } = sugerirSubstituicao(composicaoDosEmpregados(processo), saida, indisponiveisSelecionados());
+    const vaga = membro.situacao === 'Titular' && !titular ? 'titular' : 'suplente';
+    sugestao.textContent = [
+      titular && titular.nome + ' assume como titular.',
+      suplente ? suplente.nome + ' assume como suplente.' : 'A vaga de ' + vaga + ' ficará em aberto.'
+    ].filter(Boolean).join(' ');
+  } catch (erro) {
+    sugestao.textContent = erro.message;
+  }
+}
+
+$('abrir-substituicao').onclick = () => {
+  formSubstituicao.reset();
+  formSubstituicao.elements.saida.replaceChildren(new Option('Selecione', ''),
+    ...membrosAtuais().map(item => new Option(item.nome + ' · ' + item.situacao, item.id)));
+  const remanescentes = composicaoDosEmpregados(processo).filter(item => item.situacao === 'Não eleito');
+  $('indisponiveis-cipa').hidden = !remanescentes.length;
+  $('lista-indisponiveis-cipa').replaceChildren(...remanescentes.map(item => {
+    const label = document.createElement('label');
+    label.className = 'confirmacao-inline';
+    const campo = document.createElement('input');
+    Object.assign(campo, { type: 'checkbox', name: 'indisponivel', value: item.id });
+    label.append(campo, ' ' + item.nome);
+    return label;
+  }));
+  avisoSubstituicao.textContent = '';
+  mostrarSugestaoSubstituicao();
+  formSubstituicao.hidden = false;
+  formSubstituicao.elements.saida.focus();
+};
+
+$('cancelar-substituicao').onclick = () => {
+  formSubstituicao.hidden = true;
+  avisoSubstituicao.textContent = '';
+  $('abrir-substituicao').focus();
+};
+formSubstituicao.addEventListener('change', evento => {
+  if (evento.target.name === 'saida') preencherOcorrenciaPendente();
+  mostrarSugestaoSubstituicao();
+});
+
+executar(formSubstituicao, () => {
+  const { saida, data, etapa, motivo, dataAssuncao, ata, validado } = campos(formSubstituicao);
+  const empossado = etapa === 'depois';
+  const pendente = !validado;
+  const historico = processo.substituicoes ?? [];
+  const ultimaEfetivada = historico.filter(item => !item.pendente).at(-1);
+  if (!processo.posse || (empossado ? data < processo.posse : data > processo.posse)) {
+    throw new Error('Confira a data do encerramento e a situação na data da posse cadastrada.');
+  }
+  if (data < (processo.apuracao.dataAta || processo.votacao) ||
+      (ultimaEfetivada && (data < ultimaEfetivada.data || (!empossado && ultimaEfetivada.empossado)))) {
+    throw new Error('Registre os encerramentos em ordem cronológica, a partir da apuração.');
+  }
+  const indisponiveis = indisponiveisSelecionados();
+  const { membro, titular, suplente } = sugerirSubstituicao(composicaoDosEmpregados(processo), saida, indisponiveis);
+  if (!pendente && (titular || suplente) &&
+      (!dataAssuncao || dataAssuncao < data || dataAssuncao < processo.posse ||
+       (!empossado && dataAssuncao !== processo.posse))) {
+    throw new Error('Informe a data em que o substituto assume. Antes da posse, use a data da posse.');
+  }
+  if (!pendente && empossado && !ata) throw new Error('Informe a identificação da ata de reunião.');
+  const evento = {
+    saida, nomeSaida: membro.nome, cargo: membro.situacao, data, motivo, empossado, pendente, indisponiveis, ata,
+    dataAssuncao: titular || suplente ? dataAssuncao : '',
+    titular: titular?.id, nomeTitular: titular?.nome, suplente: suplente?.id, nomeSuplente: suplente?.nome,
+    vaga: membro.situacao === 'Titular' && !titular ? 'Titular' : suplente ? '' : 'Suplente'
+  };
+  if (!pendente && !confirm(descreverSubstituicao(evento) + '\n\nConfirmar a atualização da composição?')) return;
+  const mensagem = pendente ? 'Registro salvo como pendente de validação.' : 'Substituição registrada.';
+  salvar({ substituicoes: [...historico.filter(item => !item.pendente || item.saida !== saida), evento] }, mensagem);
+  mostrarSubstituicoes();
+  avisoSubstituicao.textContent = mensagem;
+}, mensagem => { avisoSubstituicao.textContent = mensagem; });
 
 const dialogFoto = $('foto-candidato');
 const formFoto = $('form-foto-candidato');
