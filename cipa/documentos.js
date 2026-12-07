@@ -435,6 +435,20 @@ export function prepararDocumento(destino, modelo, processo, candidatos) {
       elemento('h3', 'Representantes eleitos dos empregados');
       lista(eleitos.map(({ nome, situacao }) => nome + ' · ' + situacao));
     }
+    const dataApuracao = dataAta || votacao;
+    const ocorrencias = (processo.substituicoes ?? []).filter(evento =>
+      !evento.pendente && !evento.empossado && evento.data >= votacao && evento.data <= dataApuracao);
+    if (ocorrencias.length) {
+      elemento('h3', 'Ocorrências entre a votação e a apuração');
+      for (const evento of ocorrencias) {
+        const substitutos = [
+          evento.nomeTitular && evento.nomeTitular + ' como titular',
+          evento.nomeSuplente && evento.nomeSuplente + ' como suplente'
+        ].filter(Boolean);
+        const indicacao = substitutos.length ? ' Para a posse, foram indicados ' + substitutos.join(' e ') + '.' : '';
+        elemento('p', `Em ${data(evento.data)}, ocorreu o encerramento do vínculo de ${evento.nomeSaida}. Motivo registrado — ${evento.motivo}.${indicacao}`);
+      }
+    }
     const assinaturas = elemento('div', '');
     assinaturas.className = 'ata-apuracao-assinaturas';
     elemento('p', assinatura.trimStart() + '\n' + [presidenteMesa, 'Presidente da mesa'].filter(Boolean).join('\n'), assinaturas);
