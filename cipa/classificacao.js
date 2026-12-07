@@ -75,7 +75,8 @@ export function descreverSubstituicao(evento) {
   if (evento.pendente) return partes.concat('Pendente de validação do DP/jurídico').join(' · ');
   if (evento.nomeTitular) partes.push(evento.nomeTitular + ' assume como titular');
   if (evento.nomeSuplente) partes.push(evento.nomeSuplente + ' assume como suplente');
-  if (evento.dataAssuncao) partes.push('assunção em ' + evento.dataAssuncao.split('-').reverse().join('/'));
+  if (!evento.empossado && (evento.nomeTitular || evento.nomeSuplente)) partes.push('assunção na posse');
+  else if (evento.dataAssuncao) partes.push('assunção em ' + evento.dataAssuncao.split('-').reverse().join('/'));
   if (evento.vaga) partes.push('Vaga de ' + evento.vaga.toLowerCase() + ' em aberto');
   if (evento.ata) partes.push('Ata de reunião ' + evento.ata);
   return partes.join(' · ');

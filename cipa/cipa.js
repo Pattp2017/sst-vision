@@ -365,10 +365,14 @@ function salvar(alteracoes, mensagem) {
     throw new Error('O processo foi alterado em outra aba. Selecione-o novamente antes de salvar.');
   }
   const atualizado = { ...processo, ...alteracoes };
-  if (processo.substituicoes?.length &&
-      (atualizado.posse !== processo.posse ||
-       JSON.stringify(classificarCandidatos(atualizado)) !== JSON.stringify(classificarCandidatos(processo)))) {
-    throw new Error('A data de posse e a classificação estão vinculadas ao histórico de substituições.');
+  const substituicoes = processo.substituicoes ?? [];
+  if (substituicoes.length &&
+      JSON.stringify(classificarCandidatos(atualizado)) !== JSON.stringify(classificarCandidatos(processo))) {
+    throw new Error('A classificação está vinculada ao histórico de substituições.');
+  }
+  if (atualizado.posse !== processo.posse && substituicoes.some(item => !item.pendente &&
+      (item.empossado || (atualizado.posse && atualizado.posse < item.data)))) {
+    throw new Error('A data da posse precisa ser compatível com as substituições registradas.');
   }
   const serializado = JSON.stringify(atualizado);
   try {
@@ -700,6 +704,9 @@ function preencherOcorrenciaPendente() {
 
 function mostrarSugestaoSubstituicao() {
   const sugestao = $('sugestao-substituicao');
+  const etapa = formSubstituicao.elements.etapa.value;
+  $('dados-substituicao-empossado').hidden = etapa !== 'depois';
+  $('orientacao-substituicao-antes').hidden = etapa !== 'antes';
   const saida = formSubstituicao.elements.saida.value;
   sugestao.textContent = '';
   if (!saida) return;
@@ -751,7 +758,7 @@ executar(formSubstituicao, () => {
   const pendente = !validado;
   const historico = processo.substituicoes ?? [];
   const ultimaEfetivada = historico.filter(item => !item.pendente).at(-1);
-  if (!processo.posse || (empossado ? data < processo.posse : data > processo.posse)) {
+  if (empossado ? (!processo.posse || data < processo.posse) : (processo.posse && data > processo.posse)) {
     throw new Error('Confira a data do encerramento e a situação na data da posse cadastrada.');
   }
   if (data < (processo.apuracao.dataAta || processo.votacao) ||
@@ -760,15 +767,14 @@ executar(formSubstituicao, () => {
   }
   const indisponiveis = indisponiveisSelecionados();
   const { membro, titular, suplente } = sugerirSubstituicao(composicaoDosEmpregados(processo), saida, indisponiveis);
-  if (!pendente && (titular || suplente) &&
-      (!dataAssuncao || dataAssuncao < data || dataAssuncao < processo.posse ||
-       (!empossado && dataAssuncao !== processo.posse))) {
-    throw new Error('Informe a data em que o substituto assume. Antes da posse, use a data da posse.');
+  if (!pendente && empossado && (titular || suplente) && (!dataAssuncao || dataAssuncao < data)) {
+    throw new Error('Informe a data em que o substituto assume.');
   }
   if (!pendente && empossado && !ata) throw new Error('Informe a identificação da ata de reunião.');
   const evento = {
-    saida, nomeSaida: membro.nome, cargo: membro.situacao, data, motivo, empossado, pendente, indisponiveis, ata,
-    dataAssuncao: titular || suplente ? dataAssuncao : '',
+    saida, nomeSaida: membro.nome, cargo: membro.situacao, data, motivo, empossado, pendente, indisponiveis,
+    ata: empossado ? ata : '',
+    dataAssuncao: empossado && (titular || suplente) ? dataAssuncao : '',
     titular: titular?.id, nomeTitular: titular?.nome, suplente: suplente?.id, nomeSuplente: suplente?.nome,
     vaga: membro.situacao === 'Titular' && !titular ? 'Titular' : suplente ? '' : 'Suplente'
   };
