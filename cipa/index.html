@@ -172,6 +172,46 @@
         <button>Salvar composição</button>
       </form>
     </section>
+    <section id="substituicoes-cipa" hidden>
+      <h2>Substituição de eleitos</h2>
+      <h3>Composição registrada dos empregados</h3>
+      <ul id="membros-cipa"></ul>
+      <p id="vacancia-cipa" role="status"></p>
+      <button type="button" id="abrir-substituicao">Registrar substituição</button>
+      <form id="substituicao-cipa" hidden>
+        <div class="grid">
+          <label>Representante que saiu <select name="saida" required></select></label>
+          <label>Data do encerramento do contrato <input name="data" type="date" required></label>
+          <label>Situação na data da saída
+            <select name="etapa" required>
+              <option value="">Selecione</option>
+              <option value="antes">Eleito que não tomou posse</option>
+              <option value="depois">Já empossado</option>
+            </select>
+          </label>
+          <label>Motivo
+            <select name="motivo" required>
+              <option value="">Selecione</option>
+              <option>Término de contrato por prazo determinado</option>
+              <option>Encerramento antecipado do contrato</option>
+            </select>
+          </label>
+          <label>Data em que assume <input name="dataAssuncao" type="date"></label>
+          <label>Identificação da ata de reunião <input name="ata" maxlength="180"></label>
+        </div>
+        <fieldset id="indisponiveis-cipa" hidden>
+          <legend>Candidatos remanescentes com vínculo encerrado</legend>
+          <div id="lista-indisponiveis-cipa"></div>
+        </fieldset>
+        <label class="confirmacao-inline"><input type="checkbox" name="validado"> Encerramento confirmado pelo DP/jurídico</label>
+        <p id="sugestao-substituicao" aria-live="polite"></p>
+        <button>Salvar registro</button>
+        <button type="button" id="cancelar-substituicao" class="secondary">Cancelar</button>
+      </form>
+      <p id="aviso-substituicao" role="status"></p>
+      <h3>Histórico de substituições</h3>
+      <ul id="historico-substituicoes"></ul>
+    </section>
     <section id="calendario-reunioes" hidden>
       <h2>Calendário de reuniões ordinárias</h2>
       <form id="sugestao-reunioes">
