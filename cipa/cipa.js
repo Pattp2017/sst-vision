@@ -761,9 +761,12 @@ executar(formSubstituicao, () => {
   if (empossado ? (!processo.posse || data < processo.posse) : (processo.posse && data > processo.posse)) {
     throw new Error('Confira a data do encerramento e a situação na data da posse cadastrada.');
   }
-  if (data < (processo.apuracao.dataAta || processo.votacao) ||
+  const inicioRegistro = empossado
+    ? processo.apuracao.dataAta || processo.votacao
+    : processo.votacao || processo.apuracao.dataAta;
+  if ((inicioRegistro && data < inicioRegistro) ||
       (ultimaEfetivada && (data < ultimaEfetivada.data || (!empossado && ultimaEfetivada.empossado)))) {
-    throw new Error('Registre os encerramentos em ordem cronológica, a partir da apuração.');
+    throw new Error('Confira a ordem cronológica. Antes da posse, o encerramento pode ser registrado a partir da votação.');
   }
   const indisponiveis = indisponiveisSelecionados();
   const { membro, titular, suplente } = sugerirSubstituicao(composicaoDosEmpregados(processo), saida, indisponiveis);
