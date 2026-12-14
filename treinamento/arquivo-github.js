@@ -1,4 +1,9 @@
 (() => {
+  async function destinoCertificado(raiz,curso,participante){
+    const fazenda=participante?.fazenda_coparticipante;
+    const base=fazenda?await raiz.getDirectoryHandle(limparNome(fazenda),{create:true}):raiz;
+    return base.getDirectoryHandle(curso,{create:true});
+  }
   function limparNome(v){return String(v||'arquivo').normalize('NFC').replace(/[<>:"/\\|?*\x00-\x1F]/g,' ').replace(/[. ]+$/g,'').replace(/\s+/g,' ').trim()||'arquivo';}
   function nomePdfListaPresenca(turma,nomePadrao){
     return limparNome(String(turma.apelido||'').trim()||nomePadrao)+'.pdf';
@@ -348,11 +353,12 @@
     if(gerarLista&&opcoes.termoImagem!==false)await salvarTermosImagem(lista,raiz);
     if(gerarCert){
       const pastaCertRaiz=await raiz.getDirectoryHandle('03) Certificados',{create:true});
-      const pastaCert=await pastaCertRaiz.getDirectoryHandle(limparNome(String(certs.turma.apelido||'').trim()||nomeTreinamento),{create:true});
+      const pastaCurso=limparNome(String(certs.turma.apelido||'').trim()||nomeTreinamento);
       let n=0;
       for(const d of certs.documentos){
         progresso('Gerando certificado '+(++n)+' de '+certs.documentos.length+'...');
         const pdf=await htmlParaPdf(d.html,'landscape');
+        const pastaCert=await destinoCertificado(pastaCertRaiz,pastaCurso,d.participante);
         await gravar(pastaCert,limparNome(d.nome)+'.pdf',pdf);
         if(window.registrarCertificadoGeradoGithub)await window.registrarCertificadoGeradoGithub(certs.turma,d.participante||{nome:d.nome,cpf:d.cpf});
       }
@@ -368,7 +374,7 @@
       const [lista,certs]=await Promise.all([window.obterListaPresencaGithub(ev),window.obterCertificadosGithub(ev)]);const pastaLista=await raiz.getDirectoryHandle('01) Lista de Presença',{create:true});
       await raiz.getDirectoryHandle('02) Fotos',{create:true});
       const pastaCertRaiz=await raiz.getDirectoryHandle('03) Certificados',{create:true});
-      const pastaCert=await pastaCertRaiz.getDirectoryHandle(limparNome(String(certs.turma.apelido||'').trim()||lista.turma.treinamento||'Treinamento'),{create:true});
+      const pastaCurso=limparNome(String(certs.turma.apelido||'').trim()||lista.turma.treinamento||'Treinamento');
       const pastaIT12=lista.ehIT12?await raiz.getDirectoryHandle('04) IT 12',{create:true}):null;
       const nomeTreinamento=lista.turma.treinamento||'Treinamento';
       const statusArquivo=document.getElementById('statusArquivo');
@@ -382,6 +388,7 @@
       for(const d of certs.documentos){
         atualizarStatus('Gerando certificado '+(++n)+' de '+certs.documentos.length+'...');
         const pdf=await htmlParaPdf(d.html,'landscape');
+        const pastaCert=await destinoCertificado(pastaCertRaiz,pastaCurso,d.participante);
         await gravar(pastaCert,limparNome(d.nome)+'.pdf',pdf);
         if(window.registrarCertificadoGeradoGithub)await window.registrarCertificadoGeradoGithub(certs.turma,d.participante||{nome:d.nome,cpf:d.cpf});
       }
