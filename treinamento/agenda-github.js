@@ -274,9 +274,39 @@ eventoEditando=null;document.getElementById('tituloModalAgenda').textContent='No
   function limparCPFAgenda(v){return String(v||'').replace(/\D/g,'');}
   function normalizarNomeAgenda(v){return String(v||'').trim().toUpperCase().replace(/\s+/g,' ');}
   function validarCPFAgenda(cpf){cpf=limparCPFAgenda(cpf);if(cpf.length!==11||/^(\d)\1{10}$/.test(cpf))return false;let s=0,r;for(let i=1;i<=9;i++)s+=parseInt(cpf.substring(i-1,i),10)*(11-i);r=(s*10)%11;if(r===10||r===11)r=0;if(r!==parseInt(cpf.substring(9,10),10))return false;s=0;for(let i=1;i<=10;i++)s+=parseInt(cpf.substring(i-1,i),10)*(12-i);r=(s*10)%11;if(r===10||r===11)r=0;return r===parseInt(cpf.substring(10,11),10);}
-  function lerParticipantesAgenda(){const texto=document.getElementById('agParticipantes')?.value||'',linhas=texto.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),vistos=new Set(),lista=[],erros=[];linhas.forEach((linha,i)=>{const partes=linha.split(/[;\t,]/);if(partes.length<2){erros.push('Linha '+(i+1)+': formato inválido');return;}const nome=normalizarNomeAgenda(partes[0]),cpf=limparCPFAgenda(partes[1]);if(!nome||!validarCPFAgenda(cpf)){erros.push('Linha '+(i+1)+': nome ou CPF inválido');return;}if(vistos.has(cpf)){erros.push('Linha '+(i+1)+': CPF repetido');return;}const fazenda=document.getElementById('agCop').checked?partes.slice(2).join(',').trim():null;
-if(fazenda===''){erros.push('Linha '+(i+1)+': informe a fazenda coparticipante');return;}
-vistos.add(cpf);lista.push({nome,cpf,fazenda});});if(erros.length)throw new Error(erros.join(' | '));return lista;}
+  function lerParticipantesAgenda(){
+    const campo=document.getElementById('agParticipantes');
+    const separar=document.getElementById('agCop').checked;
+    const vistos=new Set(),lista=[],erros=[];
+    let inicio=0;
+    campo.value.split('\n').forEach((linha,i)=>{
+      const pos=inicio;
+      inicio+=linha.length+1;
+      if(!linha.trim())return;
+      const partes=linha.split(linha.includes('\t')?'\t':linha.includes(';')?';':',');
+      const nome=normalizarNomeAgenda(partes[0]);
+      const cpf=limparCPFAgenda(partes[1]||'');
+      const erro=motivo=>{
+        if(!erros.length){
+          campo.focus();
+          campo.setSelectionRange(pos,pos+linha.length);
+          campo.scrollTop=Math.max(0,(i-1)*(parseFloat(getComputedStyle(campo).lineHeight)||16));
+        }
+        erros.push('Linha '+(i+1)+(nome&&partes.length>1?' ('+nome+')':'')+': '+motivo);
+      };
+      if(partes.length<2)return erro('Separe as colunas por tabulação ou ponto e vírgula.');
+      if(!nome)return erro('Informe o nome.');
+      if(cpf.length!==11)return erro('O CPF precisa de 11 dígitos. Foram encontrados '+cpf.length+'.');
+      if(!validarCPFAgenda(cpf))return erro('CPF inválido. Confira o número no documento.');
+      if(vistos.has(cpf))return erro('CPF repetido.');
+      const fazenda=separar?partes.slice(2).join(',').trim():null;
+      if(fazenda==='')return erro('Informe a fazenda coparticipante.');
+      vistos.add(cpf);
+      lista.push({nome,cpf,fazenda});
+    });
+    if(erros.length)throw new Error(erros.join('\n'));
+    return lista;
+  }
   async function criarTurmaDoAgendamento(agenda,dados,participantes){const instrutor=instrutores.find(x=>String(x.id)===String(dados.instrutor_id)),hab=instrutor?.formacao||instrutor?.especialidade||null,reg=instrutor?([instrutor.conselho,instrutor.uf_registro].filter(Boolean).join('/')+(instrutor.numero_registro?' - '+instrutor.numero_registro:'')):null,agora=new Date().toISOString(),codigo='T'+new Date().getFullYear()+String(Date.now()).slice(-5);const tr=await supabaseFetch('treinamento_turmas',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({codigo,agenda_id:agenda.id,empresa:dados.empresa,treinamento_id:dados.treinamento_id,treinamento:dados.treinamento,norma:dados.norma,carga_horaria:dados.carga_horaria,data_inicio:dados.data_inicio,data_fim:dados.data_fim,instrutor:dados.instrutor,habilitacao_instrutor:hab,registro_instrutor:reg,status:'Aberta',atualizado_em:agora})});const turma=tr?.[0];if(!turma?.id)throw new Error('Não foi possível criar a turma.');const linhas=participantes.map(p=>({turma_id:turma.id,pessoa_id:p.pessoaId,nome:p.nome,cpf:p.cpf,...(p.fazenda?{fazenda_coparticipante:p.fazenda}:{})}));await supabaseFetch('treinamento_turma_participantes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(linhas)});await supabaseFetch('treinamento_agenda?id=eq.'+encodeURIComponent(agenda.id),{method:'PATCH',body:JSON.stringify({id_turma:turma.id,etapa:2,atualizado_em:agora})});return turma;}
   async function salvar(){try{await window.FeriadosTreinamento.carregar();}catch(e){return alert(e.message);}calcularDataFinal();const empresa=resolverEmpresaAgenda(),treinamento=treinamentos.find(x=>String(x.id)===document.getElementById('agTreinamento').value),instrutor=instrutores.find(x=>String(x.id)===document.getElementById('agInstrutor').value);const dados={data_inicio:document.getElementById('agData').value,data_fim:document.getElementById('agDataFim').value,empresa:empresa?.nome||'',empresa_id:empresa?.id||null,treinamento:treinamento?.nome||'',treinamento_id:treinamento?.id||null,norma:treinamento?.norma||null,carga_horaria:Number(document.getElementById('agCarga').value||0)||null,instrutor:instrutor?.nome||'',instrutor_id:instrutor?.id||null,hora_inicio:'08:00:00',hora_fim:'17:00:00',observacao:null,atualizado_em:new Date().toISOString()};if(!dados.data_inicio||!dados.data_fim)return alert('Confira as datas inicial e final.');
     if(!dados.empresa_id){
