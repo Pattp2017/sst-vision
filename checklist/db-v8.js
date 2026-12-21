@@ -170,7 +170,7 @@
         try{
           const tx=db.transaction('fotos','readonly');
           const busca=tx.objectStore('fotos').index('vistoria_id').getAll(id);
-          busca.onsuccess=()=>resolve(new Map(busca.result.map(x=>[x.chave,[x.arquivo].flat().filter(Boolean)])));
+          busca.onsuccess=()=>resolve(new Map(busca.result.map(x=>[x.chave,Object.assign([x.arquivo].flat().filter(Boolean),{salvoEm:x.salvo_em})])));
           busca.onerror=()=>reject(Error('Falha na leitura das fotos.'));
         }catch(e){reject(e)}finally{db.close()}
       };
@@ -181,6 +181,55 @@
     if(!r.ok)throw Error('Consulta não confirmada: '+tabela+' ('+r.status+').');
     return r.json();
   }
+  async function prepararExclusaoFotos(id,nomes){
+    if(!id||id!==getVistoriaId())throw Error('Confira a vistoria selecionada.');
+    const filtro='vistoria_id=eq.'+encodeURIComponent(id);
+    const [fotos,linhas,estrutura]=await Promise.all([fotosDoAparelho(id),
+      lerTabela(TABELA_ITENS,filtro+'&select=setor,item,foto_path'),
+      lerTabela('checklist_vistoria_itens',filtro+'&select=local_nome_snapshot,item_descricao_snapshot,foto_path')]);
+    if(linhas.length>=1000||estrutura.length>=1000)throw Error('Não foi possível verificar todas as fotos.');
+    const registros=linhas.concat(estrutura.map(x=>({setor:x.local_nome_snapshot,item:x.item_descricao_snapshot,foto_path:x.foto_path})));
+    const ocupadas=new Set(registros.map(x=>x.setor+'||'+x.item));
+    const locais=new Map([...fotos].filter(([k,a])=>a.length && (nomes?nomes.includes(k.split('||')[0]):estrutura.length>0&&!ocupadas.has(k))));
+    const manter=new Set(registros.filter(x=>!nomes?.includes(x.setor)).flatMap(x=>caminhos(x.foto_path)));
+    const nuvem=[...new Set(registros.filter(x=>nomes?.includes(x.setor)).flatMap(x=>caminhos(x.foto_path)))].filter(x=>!manter.has(x));
+    if(nuvem.some(x=>typeof x!=='string'||!x.startsWith(id+'/')||!/^[-a-zA-Z0-9_]+\.[a-zA-Z0-9]+$/.test(x.slice(id.length+1))))throw Error('Existe uma foto com caminho não reconhecido. Exclusão cancelada.');
+    return {id,locais,nuvem,total:[...locais.values()].reduce((n,a)=>n+a.length,0)};
+  }
+  async function apagarFotosConfirmadas(plano){
+    const {id,locais,nuvem}=plano;
+    if(id!==getVistoriaId())throw Error('A vistoria mudou.');
+    if(nuvem.length){
+      const r=await fetch(SUPABASE_URL+'/storage/v1/object/'+BUCKET_FOTOS,{method:'DELETE',headers:getHeaders(),body:JSON.stringify({prefixes:nuvem})});
+      const excluidas=r.ok?await r.json():[];
+      if(!Array.isArray(excluidas)||!nuvem.every(c=>excluidas.some(x=>x.name===c)))throw Error('Não foi possível confirmar a exclusão das fotos no servidor. As cópias locais foram mantidas.');
+    }
+    if(locais.size)await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('checklist_fotos_offline');
+      req.onerror=()=>reject(Error('Não foi possível abrir as fotos.'));
+      req.onsuccess=()=>{
+        const db=req.result;
+        try{
+          const tx=db.transaction('fotos','readwrite'),store=tx.objectStore('fotos');
+          tx.oncomplete=()=>resolve();
+          tx.onabort=()=>reject(Error('As fotos mudaram ou não puderam ser excluídas. Confira novamente.'));
+          for(const [k,a] of locais){
+            const chave=id+'||'+k,ler=store.get(chave);
+            ler.onsuccess=()=>{
+              const reg=ler.result;
+              if(!reg)return;
+              if(reg.vistoria_id!==id||reg.chave!==k||reg.salvo_em!==a.salvoEm){tx.abort();return}
+              store.delete(chave);
+            };
+          }
+        }catch(e){reject(e)}finally{db.close()}
+      };
+    });
+    const cache='checklist_uploads_'+id,envios=JSON.parse(localStorage.getItem(cache)||'{}');
+    for(const [ref,c] of Object.entries(envios))if(nuvem.includes(c))delete envios[ref];
+    localStorage.setItem(cache,JSON.stringify(envios));
+  }
+  window.FotosDaVistoria={prepararExclusaoFotos,apagarFotosConfirmadas};
   async function salvarComplementos(id,respostas,estrutura){
     const medidas=respostas.filter(x=>x.status==='NC'&&x.medida_corretiva?.trim());
     for(const x of medidas){
