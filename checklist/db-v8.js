@@ -153,6 +153,7 @@
     return total;
   }
 
+  window.versaoSalvarChecklist=26;
   const chaveResposta=x=>JSON.stringify([x.setor,x.item]);
   function caminhos(valor){
     if(!valor)return [];
@@ -253,7 +254,7 @@
   async function salvarItens(vistoriaId,respostas=window.VistoriaPersist.collectResponses(),avisar=()=>{}){
     const id=vistoriaId, filtro='vistoria_id=eq.'+encodeURIComponent(id);
     if(!respostas?.length)throw Error('Sem respostas neste aparelho.');
-    const itens=respostas.map(x=>({vistoria_id:id,setor:x.setor,item:x.item,status:x.status,
+    const converter=respostas=>respostas.map(x=>({vistoria_id:id,setor:x.setor,item:x.item,status:x.status,
       observacao:x.status==='NC'?(x.obs||x.observacao||null):null,
       responsavel_nc:x.status==='NC'?(x.responsavel_nc||null):null,data_nc:x.status==='NC'?(x.data_nc||null):null,
       foto_path:null,arquivar_foto:false}));
@@ -261,14 +262,20 @@
       lerTabela(TABELA_ITENS,filtro+'&select=setor,item,status,foto_path'),
       lerTabela('checklist_vistoria_itens',filtro+'&select=id,local_nome_snapshot,item_descricao_snapshot,medida_corretiva_snapshot')]);
     const chaves=new Set(estrutura.map(r=>JSON.stringify([r.local_nome_snapshot,r.item_descricao_snapshot])));
-    if(estrutura.length&&itens.some(x=>!chaves.has(chaveResposta(x))))throw Error('A lista de locais mudou. Reabra a vistoria neste aparelho antes de salvar.');
+    if(estrutura.length>=1000)throw Error('A estrutura da vistoria está incompleta.');
+    const atuais=estrutura.length?respostas.filter(x=>chaves.has(chaveResposta(x))):respostas;
+    const fora=respostas.length-atuais.length;
+    if(!atuais.length)throw Error('Nenhum item do aparelho corresponde à vistoria. Os dados foram preservados.');
+    respostas=atuais;
+    const itens=converter(atuais);
+    let ausentes=0;
     const locais=new Map();
     const tarefas=[];
     for(const [i,x] of itens.entries()){
       const k=x.setor+'||'+x.item;
       const arquivos=fotos.get(k)||[];
       if(!arquivos.length){
-        if((respostas[i].photo||respostas[i].arquivar_foto)&&!antes.some(a=>chaveResposta(a)===chaveResposta(x)&&a.foto_path))throw Error('Foto indisponível neste aparelho: '+x.item);
+        if((respostas[i].photo||respostas[i].arquivar_foto)&&!antes.some(a=>chaveResposta(a)===chaveResposta(x)&&a.foto_path))ausentes++;
         continue;
       }
       if(locais.has(k))continue;
@@ -280,13 +287,18 @@
     // O IndexedDB pode conter anexos de locais retirados desta vistoria em outro aparelho.
     // Só enviamos os arquivos associados a respostas atuais, sem apagar os demais.
     const ativos=new Set(estrutura.map(x=>x.local_nome_snapshot+'||'+x.item_descricao_snapshot));
-    let fotosFora=0;
+    let fotosFora=0,semResposta=0;
     for(const [k,arqs] of fotos){
       if(!arqs.length||locais.has(k))continue;
-      if(ativos.has(k))throw Error('Falta uma resposta de item ativo com foto. Reabra o checklist neste aparelho: '+k);
+      if(ativos.has(k)){semResposta+=arqs.length;continue}
       fotosFora+=arqs.length;
     }
-    const avisoFotos=fotosFora?' · '+fotosFora+' foto(s) de itens fora da vistoria mantida(s) apenas no aparelho.':'';
+    const avisoFotos=[
+      fora?fora+' item(ns) fora da vistoria preservados no aparelho':'',
+      fotosFora?fotosFora+' foto(s) de itens excluídos mantida(s) no aparelho':'',
+      semResposta?semResposta+' foto(s) sem resposta correspondente mantida(s) no aparelho':'',
+      ausentes?ausentes+' item(ns) com foto indicada mas não encontrada':''
+    ].filter(Boolean).map(t=>' · '+t).join('');
     const cacheKey='checklist_uploads_'+id;
     const mem=JSON.parse(localStorage.getItem(cacheKey)||'{}');
     for(let i=0;i<tarefas.length;i++){
@@ -313,6 +325,7 @@
       const confirmados=gravados.filter(a=>chaveResposta(a)===chaveResposta(x)).flatMap(a=>caminhos(a.foto_path));
       if(!novos.every(c=>confirmados.includes(c)))throw Error('Foto não confirmada em '+x.setor);
     }
+    if(semResposta||ausentes)throw Error('Respostas gravadas: '+totalNC+' NC. Fotos pendentes'+avisoFotos);
     return {itens,totalNC,fotosFora,avisoFotos,totalFotosEnviadas:tarefas.length,totalRegistrado:gravados.reduce((n,x)=>n+caminhos(x.foto_path).length,0)};
   }
 
