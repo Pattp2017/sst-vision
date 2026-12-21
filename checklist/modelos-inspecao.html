@@ -801,32 +801,38 @@
   }
 
 
+  let vinculos = [];
+  let selecionados = new Set();
+
+  async function listarPaginas(path) {
+    const rows = [];
+    for (;;) {
+      const page = await api(path + '&limit=500&offset=' + rows.length);
+      if (!Array.isArray(page)) throw new Error('Resposta inválida ao consultar o checklist.');
+      rows.push(...page);
+      if (page.length < 500) return rows;
+    }
+  }
+
+  function itensPadrao(id) {
+    const ids = new Set(vinculos.filter(v => v.local_id === id).map(v => v.item_id));
+    const porId = new Map(itensMestre.map(i => [i.id, i]));
+    return [...ids].map(key => porId.get(key)).filter(Boolean)
+      .map(i => ({item_mestre_id: i.id, texto: i.descricao}));
+  }
+
   async function carregarCadastros() {
 
-    const [lr, ir] =
-      await Promise.all([
-
-        api(
-          'checklist_locais' +
-          '?ativo=eq.true' +
-          '&select=id,nome,ordem,tipo,categoria' +
-          '&order=ordem.asc.nullslast,nome.asc'
-        ),
-
-        api(
-          'checklist_itens_mestre' +
-          '?ativo=eq.true' +
-          '&select=id,descricao' +
-          '&order=descricao.asc'
-        )
-
-      ]);
-
-    locaisMestre =
-      lr || [];
-
-    itensMestre =
-      ir || [];
+    const [lr, ir, vr] = await Promise.all([
+      listarPaginas('checklist_locais?ativo=eq.true&select=id,nome,ordem,tipo,categoria&order=ordem.asc.nullslast,nome.asc,id.asc'),
+      listarPaginas('checklist_itens_mestre?ativo=eq.true&select=id,descricao&order=descricao.asc,id.asc'),
+      listarPaginas('checklist_local_itens?ativo=eq.true&select=local_id,item_id,ordem&order=local_id.asc,ordem.asc.nullslast,id.asc')
+        .catch(() => null)
+    ]);
+    locaisMestre = lr;
+    itensMestre = ir;
+    vinculos = vr || [];
+    if (!vr) alert('Falha ao consultar os vínculos dos locais. A seleção manual continua disponível.');
   }
 
 
@@ -1167,6 +1173,7 @@
             }
 
 
+            ${!l.itens.length && itensPadrao(l.local_mestre_id).length ? '<button type="button" class="add" data-acao="padrao" data-local="'+li+'">Carregar itens vinculados</button>' : ''}
             <button
               class="add"
               data-acao="selecionar-itens"
@@ -1340,6 +1347,7 @@
 
 
   function abrirModalLocais() {
+    selecionados = new Set(locais.map(l => l.local_mestre_id).filter(Boolean));
 
     modalTipo =
       'locais';
@@ -1363,6 +1371,7 @@
 
 
   function abrirModalItens(li) {
+    selecionados = new Set(locais[li].itens.map(i => i.item_mestre_id).filter(Boolean));
 
     modalTipo =
       'itens';
@@ -1407,12 +1416,7 @@
 
     if (modalTipo === 'locais') {
 
-      const selecionados =
-        new Set(
-          locais
-            .filter(l => l.local_mestre_id)
-            .map(l => l.local_mestre_id)
-        );
+      
 
 
       const arr =
@@ -1519,12 +1523,7 @@
         locais[modalLocalIndex];
 
 
-      const selecionados =
-        new Set(
-          local.itens
-            .filter(i => i.item_mestre_id)
-            .map(i => i.item_mestre_id)
-        );
+      
 
 
       const arr =
@@ -1565,14 +1564,16 @@
   }
 
 
+  modalLista.addEventListener('change', e => {
+    const c = e.target;
+    if (c.type !== 'checkbox') return;
+    if (c.checked) selecionados.add(c.value);
+    else selecionados.delete(c.value);
+  });
+
   function aplicarModal() {
 
-    const marcados =
-      Array.from(
-        modalLista.querySelectorAll(
-          'input[type="checkbox"]:checked'
-        )
-      ).map(c => c.value);
+    const marcados = [...selecionados];
 
 
     if (modalTipo === 'locais') {
@@ -1614,14 +1615,9 @@
               nome:
                 l.nome,
 
-              itens:
-                []
-
+              itens: itensPadrao(l.id)
             };
-
           });
-
-
       locais = [
         ...existentesLegados,
         ...novos
@@ -2200,6 +2196,11 @@
         );
 
 
+      if (a === 'padrao' && !locais[li].itens.length) {
+        locais[li].itens = itensPadrao(locais[li].local_mestre_id);
+        renderLocais();
+        return;
+      }
       const ii =
         Number(
           b.dataset.item
