@@ -12,7 +12,16 @@
 <header class="topo"><button class="voltar" id="voltar" type="button">‹</button><h1>Cadastro de Locais</h1></header>
 <main class="container">
   <div id="msg" class="msg"></div>
-  <div class="barra"><input id="busca" type="search" placeholder="Buscar local..."><button class="btn" id="novo" type="button">+ Novo local</button></div>
+  <dialog id="vincular" style="width:min(94vw,620px);border:none;border-radius:14px;color:#143448">
+<h2>Vincular itens ao local</h2>
+<label>Nome do local<input id="setorNovo" style="width:100%"></label>
+<label>Itens, um por linha<textarea id="itensNovos" style="width:100%;height:32vh"></textarea></label>
+<label>Adicionar também à vistoria<select id="destino" style="width:100%;padding:10px"><option value="">Somente cadastro</option></select></label>
+<p>Os itens existentes serão preservados. Novos itens entram como pendentes (P).</p>
+<p id="retorno" role="status"></p>
+<button class="btn" type="button" id="enviarLote">Vincular itens</button>
+<button type="button" id="sairLote">Fechar</button></dialog>
+<div class="barra"><input id="busca" type="search" placeholder="Buscar local..."><button type="button" class="btn" id="lote">Vincular itens</button><button class="btn" id="novo" type="button">+ Novo local</button></div>
   <div class="card"><div id="lista" class="lista">Carregando...</div></div>
 </main>
 <div class="modal" id="modal">
@@ -41,6 +50,61 @@
   async function salvar(){const nome=nomeEl.value.trim();if(!nome){aviso('Informe o nome do local.','erro');return}const duplicado=registros.some(x=>x.id!==editandoId&&norm(x.nome)===norm(nome));if(duplicado){aviso('Já existe um local com esse nome.','erro');return}const b=document.getElementById('salvar');b.disabled=true;b.textContent='Salvando...';try{if(editandoId){await api(`checklist_locais?id=eq.${editandoId}`,{method:'PATCH',body:JSON.stringify({nome}),prefer:'return=minimal'})}else{const prox=Math.max(0,...registros.map(x=>Number(x.ordem)||0))+1;await api('checklist_locais',{method:'POST',body:JSON.stringify({nome,ativo:true,ordem:prox}),prefer:'return=minimal'})}fechar();await carregar();aviso(editandoId?'Local atualizado.':'Local criado.')}catch(e){aviso('Erro ao salvar: '+e.message,'erro')}finally{b.disabled=false;b.textContent='Salvar'}}
   async function alterarStatus(id){const x=registros.find(r=>r.id===id);if(!x)return;const novo=!x.ativo;if(!novo&&!confirm(`Desativar "${x.nome}"?`))return;try{await api(`checklist_locais?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({ativo:novo}),prefer:'return=minimal'});await carregar();aviso(novo?'Local reativado.':'Local desativado.')}catch(e){aviso(e.message,'erro')}}
   document.getElementById('voltar').onclick=()=>location.href='modelos-inspecao.html';document.getElementById('novo').onclick=abrirNovo;document.getElementById('cancelar').onclick=fechar;document.getElementById('salvar').onclick=salvar;buscaEl.oninput=render;nomeEl.addEventListener('keydown',e=>{if(e.key==='Enter')salvar()});modal.addEventListener('click',e=>{if(e.target===modal)fechar()});listaEl.addEventListener('click',e=>{const b=e.target.closest('button[data-acao]');if(!b)return;if(b.dataset.acao==='editar')abrirEdicao(b.dataset.id);if(b.dataset.acao==='status')alterarStatus(b.dataset.id)});carregar();
+  const byId = id => document.getElementById(id);
+  const dlg=byId('vincular'), dest=byId('destino'), msg=byId('retorno'), enviar=byId('enviarLote');
+  byId('sairLote').onclick=()=>dlg.close();
+  const abertas='checklist_vistorias?status=eq.EM_ANDAMENTO&select=id,empresa_nome,data_auditoria,horario,modelo_nome,responsavel_auditoria&order=data_auditoria.desc,horario.desc';
+  byId('lote').onclick=async()=>{
+    dest.length=1;msg.textContent='Carregando vistorias...';enviar.disabled=true;dlg.showModal();
+    try {
+      for(const v of await api(abertas)) dest.add(new Option([v.data_auditoria,v.horario,v.empresa_nome,v.modelo_nome,v.responsavel_auditoria].join(' · '),v.id));
+      msg.textContent='';
+    }catch(e){msg.textContent=e.message}finally{enviar.disabled=false}
+  };
+  const inserir=(t,d)=>api(t,{method:'POST',body:JSON.stringify(d),prefer:'return=representation'});
+  enviar.onclick=async()=>{
+    const nome=byId('setorNovo').value.trim(), vid=dest.value;
+    const linhas=byId('itensNovos').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if(!nome||!linhas.length||new Set(linhas.map(norm)).size!==linhas.length){msg.textContent='Informe o local e itens sem repetição.';return}
+    enviar.disabled=true;msg.textContent='Conferindo vínculos...';
+    try {
+      if(vid && !(await api(abertas+'&id=eq.'+encodeURIComponent(vid))).length) throw Error('Vistoria indisponível.');
+      const locais=await api('checklist_locais?select=id,nome,ativo,ordem');
+      let local=locais.find(x=>norm(x.nome)===norm(nome));
+      if(local&&!local.ativo)throw Error('Local inativo.');
+      const itens=[];
+      for(let off=0;;off+=500){
+        const page=await api('checklist_itens_mestre?select=id,descricao,ativo&order=id&limit=500&offset='+off);
+        itens.push(...page);if(page.length<500)break;
+      }
+      const mapa=new Map(itens.filter(x=>x.ativo).map(x=>[norm(x.descricao),x]));
+      const faltam=linhas.filter(x=>!mapa.has(norm(x)));
+      if(!local)[local]=await inserir('checklist_locais',{nome,ativo:true,ordem:1+Math.max(0,...locais.map(l=>Number(l.ordem)||0))});
+      const vinc='checklist_local_itens?select=item_id,ordem,ativo&local_id=eq.'+local.id;
+      const anteriores=await api(vinc);
+      if(faltam.length)for(const i of await inserir('checklist_itens_mestre',faltam.map(descricao=>({descricao,ativo:true})))) mapa.set(norm(i.descricao),i);
+      const lista=linhas.map(x=>mapa.get(norm(x)));
+      let ordem=Math.max(0,...anteriores.map(i=>Number(i.ordem)||0));
+      const novos=lista.filter(i=>!anteriores.some(a=>a.item_id===i.id));
+      if(novos.length)await inserir('checklist_local_itens',novos.map(i=>({local_id:local.id,item_id:i.id,ordem:++ordem,ativo:true})));
+      const conferidos=await api(vinc);
+      if(!lista.every(i=>conferidos.some(a=>a.ativo&&a.item_id===i.id)))throw Error('Confira os vínculos inativos.');
+      let resultado=local.nome+' · '+lista.length+' itens vinculados.';
+      if(vid){
+        const consulta='checklist_vistoria_itens?vistoria_id=eq.'+encodeURIComponent(vid)+'&select=local_nome_snapshot,item_mestre_id,item_descricao_snapshot,ordem&order=ordem.desc';
+        const atuais=await api(consulta);
+        if(atuais.length>=1000)throw Error('Vistoria grande demais para inclusão em lote.');
+        const existe=(arr,i)=>arr.some(a=>norm(a.local_nome_snapshot)===norm(local.nome)&&(a.item_mestre_id===i.id||norm(a.item_descricao_snapshot)===norm(i.descricao)));
+        const incluir=lista.filter(i=>!existe(atuais,i));
+        let pos=Math.max(0,...atuais.map(i=>Number(i.ordem)||0));
+        if(incluir.length)await inserir('checklist_vistoria_itens',incluir.map(i=>({vistoria_id:vid,local_id:local.id,item_mestre_id:i.id,local_nome_snapshot:local.nome,item_descricao_snapshot:i.descricao,ordem:++pos,status:'P',observacao:null})));
+        const depois=await api(consulta);
+        if(!lista.every(i=>existe(depois,i)))throw Error('Verifique os itens da vistoria.');
+        resultado+=' '+incluir.length+' incluídos e '+lista.length+' conferidos na vistoria.';
+      }
+      msg.textContent=resultado;await carregar();
+    }catch(e){msg.textContent=e.message}finally{enviar.disabled=false}
+  };
 })();
 </script>
 <script src="../js/cadastro-context.js" defer></script></body>
