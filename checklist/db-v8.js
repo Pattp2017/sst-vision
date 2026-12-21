@@ -119,7 +119,7 @@
       if(!grupo?.length){novos.push(item);continue}
       let i=grupo.findIndex(iguais);
       const anterior=grupo.splice(i<0?0:i,1)[0];
-      if(iguais(anterior)&&!item.foto_path)continue;
+      if(iguais(anterior)&&(!item.foto_path||item.foto_path===anterior.foto_path))continue;
       if(anterior.status==='NC' && (fila || !window.ncCarregadas?.has(chave(item))) && !iguais(anterior)){
         throw Error('Há uma NC diferente no banco em '+item.setor+'. Confira o relatório antes de salvar novamente.');
       }
@@ -153,47 +153,109 @@
     return total;
   }
 
-  async function salvarItens(vistoriaId) {
-    const itens = getItensChecklist(vistoriaId);
-    // Primeiro gravar as respostas, mesmo se uma fotografia falhar depois.
-    await gravarRespostas(vistoriaId,itens);
-    let totalFotosEnviadas = 0;
-    for (const item of itens) {
-      if (!window.VistoriaFotos || typeof window.VistoriaFotos.getFotoPorDados !== 'function') break;
-      const arquivos = window.VistoriaFotos.getFotosPorDados?.(item.setor, item.item) || [];
-      if (!arquivos.length) continue;
-      const caminhos = [];
-      for (const arquivo of arquivos) caminhos.push(await uploadFoto(vistoriaId, item.setor, item.item, arquivo));
-      // Persistir todos os caminhos em uma única coluna TEXT.
-      item.foto_path = caminhos.length === 1 ? caminhos[0] : JSON.stringify(caminhos);
-      item.arquivar_foto = true;
-      totalFotosEnviadas += caminhos.length;
-      console.info('[Fotos] Item:', item.item, 'selecionadas:', arquivos.length, 'enviadas:', caminhos.length);
+  const chaveResposta=x=>JSON.stringify([x.setor,x.item]);
+  function caminhos(valor){
+    if(!valor)return [];
+    try{const parsed=JSON.parse(valor);if(Array.isArray(parsed))return parsed.filter(Boolean)}catch{}
+    return [valor];
+  }
+  async function fotosDoAparelho(id){
+    if(!window.indexedDB)throw Error('Não foi possível abrir as fotos deste navegador.');
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open('checklist_fotos_offline');
+      req.onupgradeneeded=()=>{req.transaction.abort();resolve(new Map())};
+      req.onerror=()=>reject(Error('Não foi possível ler as fotos do aparelho.'));
+      req.onsuccess=()=>{
+        const db=req.result;
+        try{
+          const tx=db.transaction('fotos','readonly');
+          const busca=tx.objectStore('fotos').index('vistoria_id').getAll(id);
+          busca.onsuccess=()=>resolve(new Map(busca.result.map(x=>[x.chave,[x.arquivo].flat().filter(Boolean)])));
+          busca.onerror=()=>reject(Error('Falha na leitura das fotos.'));
+        }catch(e){reject(e)}finally{db.close()}
+      };
+    });
+  }
+  async function lerTabela(tabela,filtro){
+    const r=await fetch(SUPABASE_URL+'/rest/v1/'+tabela+'?'+filtro,{headers:getHeaders(),cache:'no-store'});
+    if(!r.ok)throw Error('Consulta não confirmada: '+tabela+' ('+r.status+').');
+    return r.json();
+  }
+  async function salvarComplementos(id,respostas,estrutura){
+    const medidas=respostas.filter(x=>x.status==='NC'&&x.medida_corretiva?.trim());
+    for(const x of medidas){
+      const reg=estrutura.find(r=>r.local_nome_snapshot===x.setor&&r.item_descricao_snapshot===x.item);
+      if(!reg)throw Error('Medida sem item correspondente: '+x.item);
+      const valor=x.medida_corretiva.trim();
+      if(reg.medida_corretiva_snapshot===valor)continue;
+      const r=await fetch(SUPABASE_URL+'/rest/v1/checklist_vistoria_itens?vistoria_id=eq.'+encodeURIComponent(id)+'&id=eq.'+encodeURIComponent(reg.id)+'&select=medida_corretiva_snapshot',{method:'PATCH',headers:getHeaders(),body:JSON.stringify({medida_corretiva_snapshot:valor})});
+      if(!r.ok||(await r.json())[0]?.medida_corretiva_snapshot!==valor)throw Error('Medida não confirmada: '+x.item);
     }
-    if(totalFotosEnviadas)await gravarRespostas(vistoriaId,itens);
-    // Conferência de leitura após gravação: evita declarar sucesso com fotos incompletas.
-    const verificacao = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_ITENS}?vistoria_id=eq.${encodeURIComponent(vistoriaId)}&select=setor,item,status,observacao,responsavel_nc,data_nc,foto_path`, { headers: getHeaders(),cache:"no-store" });
-    if (!verificacao.ok) throw new Error('Não foi possível conferir as fotografias salvas.');
-    const gravados = await verificacao.json();
-    const totalNC = verificarRespostas(itens,gravados);
-    for (const item of itens) {
-      if (!item.foto_path) continue;
-      const encontrado = gravados.find(x => x.setor === item.setor && x.item === item.item);
-      if (!encontrado || encontrado.foto_path !== item.foto_path) {
-        throw new Error('A lista de fotografias do item "' + item.item + '" não foi gravada integralmente. Verifique o tipo e o tamanho do campo foto_path no Supabase.');
+    const chaveGps='checklist_gps_pendente_'+id;
+    const gps=JSON.parse(localStorage.getItem(chaveGps)||'{}');
+    for(const [nome,reg] of Object.entries(gps)){
+      if(reg.vistoria_id!==id)continue;
+      const r=await fetch(SUPABASE_URL+'/rest/v1/checklist_vistoria_locais?on_conflict=vistoria_id,local_nome_snapshot',{method:'POST',headers:getHeaders('resolution=merge-duplicates,return=representation'),body:JSON.stringify(reg)});
+      if(!r.ok||!(await r.json()).length)throw Error('Localização não confirmada: '+nome);
+      const atual=JSON.parse(localStorage.getItem(chaveGps)||'{}');
+      if(JSON.stringify(atual[nome])===JSON.stringify(reg)){delete atual[nome];localStorage.setItem(chaveGps,JSON.stringify(atual))}
+    }
+  }
+  async function salvarItens(vistoriaId,respostas=window.VistoriaPersist.collectResponses(),avisar=()=>{}){
+    const id=vistoriaId, filtro='vistoria_id=eq.'+encodeURIComponent(id);
+    if(!respostas?.length)throw Error('Sem respostas neste aparelho.');
+    const itens=respostas.map(x=>({vistoria_id:id,setor:x.setor,item:x.item,status:x.status,
+      observacao:x.status==='NC'?(x.obs||x.observacao||null):null,
+      responsavel_nc:x.status==='NC'?(x.responsavel_nc||null):null,data_nc:x.status==='NC'?(x.data_nc||null):null,
+      foto_path:null,arquivar_foto:false}));
+    const [fotos,antes,estrutura]=await Promise.all([fotosDoAparelho(id),
+      lerTabela(TABELA_ITENS,filtro+'&select=setor,item,status,foto_path'),
+      lerTabela('checklist_vistoria_itens',filtro+'&select=id,local_nome_snapshot,item_descricao_snapshot,medida_corretiva_snapshot')]);
+    const chaves=new Set(estrutura.map(r=>JSON.stringify([r.local_nome_snapshot,r.item_descricao_snapshot])));
+    if(estrutura.length&&itens.some(x=>!chaves.has(chaveResposta(x))))throw Error('A lista de locais mudou. Reabra a vistoria neste aparelho antes de salvar.');
+    const locais=new Map();
+    const tarefas=[];
+    for(const [i,x] of itens.entries()){
+      const k=x.setor+'||'+x.item;
+      const arquivos=fotos.get(k)||[];
+      if(!arquivos.length){
+        if((respostas[i].photo||respostas[i].arquivar_foto)&&!antes.some(a=>chaveResposta(a)===chaveResposta(x)&&a.foto_path))throw Error('Foto indisponível neste aparelho: '+x.item);
+        continue;
       }
+      if(locais.has(k))continue;
+      if(x.status!=='NC'&&itens.some(y=>y.status==='NC'&&chaveResposta(y)===chaveResposta(x)))continue;
+      const antigos=antes.filter(a=>chaveResposta(a)===chaveResposta(x)).flatMap(a=>caminhos(a.foto_path));
+      const grupo={x,antigos,novos:[]};locais.set(k,grupo);
+      arquivos.forEach((arquivo,j)=>tarefas.push({grupo,arquivo,j}));
     }
-    const totalRegistrado = gravados.reduce((total, registro) => {
-      if (!registro.foto_path) return total;
-      try {
-        const valor = JSON.parse(registro.foto_path);
-        return total + (Array.isArray(valor) ? valor.length : 1);
-      } catch (_) { return total + 1; }
-    }, 0);
-    if (totalFotosEnviadas && totalRegistrado < totalFotosEnviadas) {
-      throw new Error('Foram enviadas ' + totalFotosEnviadas + ' fotos, mas somente ' + totalRegistrado + ' foram registradas no banco.');
+    for(const [k,arqs] of fotos)if(arqs.length&&!locais.has(k))throw Error('Há fotos de um item ausente. Confira a vistoria antes de salvar: '+k);
+    const cacheKey='checklist_uploads_'+id;
+    const mem=JSON.parse(localStorage.getItem(cacheKey)||'{}');
+    for(let i=0;i<tarefas.length;i++){
+      avisar('Enviando foto '+(i+1)+' de '+tarefas.length+'…');
+      const {grupo,arquivo,j}=tarefas[i];
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await arquivo.arrayBuffer()))).map(b=>b.toString(16).padStart(2,'0')).join('');
+      const ref=chaveResposta(grupo.x)+':'+digest+':'+j;
+      const caminho=mem[ref]||await uploadFoto(id,grupo.x.setor,grupo.x.item,arquivo);
+      if(!caminho)throw Error('Envio de foto não confirmado.');
+      mem[ref]=caminho;
+      try{localStorage.setItem(cacheKey,JSON.stringify(mem))}catch{}
+      grupo.novos.push(caminho);
     }
-    return { itens, totalFotosEnviadas, totalRegistrado, totalNC };
+    for(const {x,antigos,novos} of locais.values()){
+      const todos=[...new Set([...antigos,...novos])];
+      x.foto_path=todos.length===1?todos[0]:JSON.stringify(todos);x.arquivar_foto=true;
+    }
+    avisar('Salvando e conferindo todos os locais…');
+    await gravarRespostas(id,itens);
+    await salvarComplementos(id,respostas,estrutura);
+    const gravados=await lerTabela(TABELA_ITENS,filtro+'&select=setor,item,status,observacao,responsavel_nc,data_nc,foto_path');
+    const totalNC=verificarRespostas(itens,gravados);
+    for(const {x,novos} of locais.values()){
+      const confirmados=gravados.filter(a=>chaveResposta(a)===chaveResposta(x)).flatMap(a=>caminhos(a.foto_path));
+      if(!novos.every(c=>confirmados.includes(c)))throw Error('Foto não confirmada em '+x.setor);
+    }
+    return {itens,totalNC,totalFotosEnviadas:tarefas.length,totalRegistrado:gravados.reduce((n,x)=>n+caminhos(x.foto_path).length,0)};
   }
 
   function validarItensNC() {
@@ -240,8 +302,10 @@
 
   async function sincronizarRegistro(pendente) {
     const id = pendente.vistoria_id;
+    const [atual]=await lerTabela(TABELA_VISTORIAS,'id=eq.'+encodeURIComponent(id)+'&select=status');
+    if(atual?.status!=='EM_ANDAMENTO')throw Error('Vistoria indisponível para sincronização.');
     await atualizarVistoria(id, pendente.dados);
-    await gravarRespostas(id,(pendente.itens || []).map(item => ({ ...item, vistoria_id: id })),true);
+    await salvarItens(id,pendente.itens);
     removerPendente(id);
     return true;
   }
@@ -291,11 +355,13 @@
         const consulta=await fetch(SUPABASE_URL+'/rest/v1/'+TABELA_VISTORIAS+'?id=eq.'+encodeURIComponent(vistoriaId)+'&select=status',{headers:getHeaders(),cache:'no-store'});
         if(!consulta.ok||(await consulta.json())[0]?.status!=='EM_ANDAMENTO')throw Error('Vistoria não está em andamento.');
       }
+      await window.VistoriaFotos?.aguardarFotos?.();
+      await window.VistoriaPersist?.pronto;
       let vistoria;
       if (vistoriaId) vistoria = await atualizarVistoria(vistoriaId, dados);
       else { vistoria = await criarVistoria(dados); vistoriaId = vistoria.id; }
       setVistoriaId(vistoriaId);
-      const resultadoFotos = await salvarItens(vistoriaId);
+      const resultadoFotos = await salvarItens(vistoriaId,undefined,msg=>{const el=document.getElementById('retorno-banco');if(el)el.textContent=msg});
       removerPendente(vistoriaId);
       if (window.VistoriaPersist?.saveAll) window.VistoriaPersist.saveAll();
       const incompletas=resultadoFotos.itens.filter(x=>x.status==='NC'&&((x.observacao||'').trim().length<3||!x.responsavel_nc||!x.data_nc)).length;
@@ -321,7 +387,7 @@
       return null;
     } finally {
       gravandoBanco=false;
-      if (botao) { botao.disabled = false; botao.textContent = 'Salvar'; }
+      if (botao) { botao.disabled = false; botao.textContent = 'Salvar tudo no banco'; }
     }
   }
 
@@ -387,6 +453,23 @@
 
   function novaVistoria() { if (window.VistoriaPersist?.clearCurrent) window.VistoriaPersist.clearCurrent(); clearVistoriaId(); console.log('Vistoria atual encerrada localmente.'); }
 
+  async function salvarDoRelatorio(id,rascunho,avisar){
+    if(!navigator.onLine||!id||id!==getVistoriaId()||rascunho?.vistoria_id!==id)throw Error('Confira a conexão e a vistoria.');
+    const [atual]=await lerTabela(TABELA_VISTORIAS,'id=eq.'+encodeURIComponent(id)+'&select=status');
+    if(atual?.status!=='EM_ANDAMENTO')throw Error('A vistoria não está em andamento.');
+    const resultado=await salvarItens(id,rascunho.items,avisar);
+    if(rascunho.meta){
+      const meta={};
+      for(const k of ['empresa_id','empresa_nome','responsavel_tecnico','responsavel_auditoria','data_auditoria','horario'])if(rascunho.meta[k])meta[k]=rascunho.meta[k];
+      await atualizarVistoria(id,meta);
+    }
+    removerPendente(id);
+    return resultado;
+  }
+  if(document.currentScript?.hasAttribute('data-relatorio')){
+    window.SalvarChecklistCompleto=salvarDoRelatorio;
+    return;
+  }
   window.addEventListener('online', () => { setTimeout(sincronizarPendentes, 800); });
   if (navigator.onLine) setTimeout(sincronizarPendentes, 1500);
 
