@@ -140,6 +140,6 @@
     attachAutoSave(); saveAll();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.VistoriaPersist = { saveAll, loadAll, clearCurrent, getStorageKey, getMetadados, setMetadados, collectResponses, restoreResponses };
+  const pronto=init();
+  window.VistoriaPersist = { pronto, saveAll, loadAll, clearCurrent, getStorageKey, getMetadados, setMetadados, collectResponses, restoreResponses };
 })();
