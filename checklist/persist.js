@@ -88,13 +88,25 @@
       const row = rows.find(r => it.local_id && it.item_id && r.dataset.localId && r.dataset.itemId
         ? String(r.dataset.localId) === String(it.local_id) && String(r.dataset.itemId) === String(it.item_id)
         : r.dataset.setor === it.setor && r.dataset.item === it.item);
-      if (!row) return; aplicarRespostaNaLinha(row, it); restaurados++;
+      if (!row) return;
+      if (row.querySelector('input[type="radio"]:checked')?.value === 'NC' && window.ncCarregadas?.has(JSON.stringify([it.setor,it.item]))) {
+        if(it.status!=='NC')return;
+        if(row.querySelector('textarea.obs')?.value!==it.obs)return;
+      }
+      aplicarRespostaNaLinha(row, it); restaurados++;
     }); return restaurados;
   }
 
   function saveAll() {
     const payload = { vistoria_id: getVistoriaId() || null, meta: getMetadados(), items: collectResponses(), salvo_em: new Date().toISOString() };
-    try { localStorage.setItem(getStorageKey(), JSON.stringify(payload)); } catch (erro) { console.error('Erro ao salvar localmente:', erro); }
+    try {
+      const anterior=loadAll();
+      if(!payload.items.length)return;
+      if(anterior?.items?.some(x=>x.status==='NC'&&!payload.items.some(y=>y.setor===x.setor&&y.item===x.item&&y.status==='NC'&&y.obs===x.obs))){
+        try{localStorage.setItem('checklist_reserva_nc_'+getVistoriaId(),JSON.stringify({...anterior,items:anterior.items.filter(x=>x.status==='NC')}))}catch(e){console.warn(e)}
+      }
+      localStorage.setItem(getStorageKey(), JSON.stringify(payload));
+    } catch (erro) { console.error('Erro ao salvar localmente:', erro); }
   }
   function loadAll() { const raw = localStorage.getItem(getStorageKey()); if (!raw) return null; try { return JSON.parse(raw); } catch (erro) { console.error('Erro ao carregar dados locais:', erro); return null; } }
   function clearCurrent() { localStorage.removeItem(getStorageKey()); }
@@ -120,7 +132,7 @@
 
   async function init() {
     const novaVistoria = localStorage.getItem('checklist_nova_vistoria') === 'true';
-    if (novaVistoria) { clearCurrent(); await carregarDadosVistoria(); localStorage.removeItem('checklist_nova_vistoria'); }
+    if (novaVistoria) { await carregarDadosVistoria(); localStorage.removeItem('checklist_nova_vistoria'); }
     else { const stored = loadAll(); if (stored?.meta) setMetadados(stored.meta); else await carregarDadosVistoria(); }
     preencherHorarioAutomatico();
     const checklistPronto = await esperarChecklistPronto();
