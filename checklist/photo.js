@@ -170,7 +170,87 @@
     }
   }
 
+  function ampliarFoto(img){
+    if(!img.naturalWidth)return;
+    const modal=document.createElement('dialog');
+    modal.style.cssText='border:none;border-radius:12px;padding:10px;max-width:96vw;max-height:94vh;background:#132a36';
+    modal.setAttribute('aria-label',img.alt);
+    const fechar=document.createElement('button');
+    fechar.type='button';fechar.textContent='Fechar';fechar.style.cssText='display:block;margin:0 0 8px auto;padding:9px 14px;cursor:pointer';
+    const grande=img.cloneNode(false);
+    grande.style.cssText='display:block;max-width:90vw;max-height:78vh;object-fit:contain;width:auto;height:auto';
+    fechar.onclick=()=>modal.close();
+    modal.onclick=e=>{if(e.target===modal)modal.close()};
+    modal.onclose=()=>modal.remove();
+    modal.append(fechar,grande);document.body.append(modal);modal.showModal();
+  }
+
+  async function mostrarBanco(row){
+    const raw=row.dataset.fotosBanco;
+    if(!raw)return;
+    const token=String(Number(row.dataset.revisaoFotos||0)+1);
+    row.dataset.revisaoFotos=token;
+    let paths;
+    try{paths=JSON.parse(raw)}catch{paths=raw}
+    paths=[...new Set([paths].flat().filter(p=>typeof p==='string'&&p.trim()))];
+    const id=getVistoriaId(),cfg=window.ChecklistGPSConfig;
+    const arquivos=[fotosPendentes.get(getChaveItem(row))||[]].flat();
+    const vistos=new Set();
+    try{
+      const cache=JSON.parse(localStorage.getItem('checklist_uploads_'+id)||'{}');
+      const chave=JSON.stringify([row.dataset.setor,row.dataset.item]);
+      for(const [i,file] of arquivos.entries()){
+        const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))).map(b=>b.toString(16).padStart(2,'0')).join('');
+        const enviado=cache[chave+':'+hash+':'+i];
+        if(enviado)vistos.add(enviado);
+      }
+    }catch{}
+    if(token!==row.dataset.revisaoFotos||!row.isConnected)return;
+    row.querySelector('.fotos-banco')?.remove();
+    const exibir=paths.filter(p=>!vistos.has(p));
+    const botao=row.querySelector('.btn-foto');
+    if(botao&&paths.length){
+      botao.textContent='📷 '+(exibir.length+arquivos.length)+' foto(s) ✓';
+      botao.classList.add('foto-ok');
+    }
+    if(!exibir.length)return;
+    const painel=document.createElement('div');
+    painel.className='fotos-banco';
+    painel.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;grid-column:1/-1;flex-basis:100%';
+    const titulo=document.createElement('span');
+    titulo.textContent='Fotos salvas no banco';
+    titulo.style.cssText='width:100%;font-size:13px;font-weight:600;color:#11634b';
+    painel.append(titulo);
+    row.append(painel);
+    for(const [i,path] of exibir.entries()){
+      const btn=document.createElement('button');
+      btn.type='button';btn.textContent='Carregando…';
+      btn.style.cssText='padding:0;border:1px solid #a3bdc7;background:#f0f7fa;color:#194759;width:96px;height:96px;border-radius:8px;overflow:hidden;cursor:pointer;font-size:12px';
+      painel.append(btn);
+      const carregar=async()=>{
+        btn.disabled=true;
+        try{
+          if(!path.startsWith(id+'/')||path.includes('..'))throw Error('Caminho inválido');
+          const resp=await fetch(cfg.supabaseUrl+'/storage/v1/object/sign/checklist-fotos/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:cfg.supabaseKey,Authorization:'Bearer '+cfg.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
+          if(!resp.ok)throw Error('Foto indisponível');
+          const {signedURL}=await resp.json();
+          if(!signedURL)throw Error('URL indisponível');
+          const img=new Image();
+          img.alt='Foto salva '+(i+1)+' — '+row.dataset.item;
+          img.style.cssText='display:block;object-fit:cover;width:100%;height:100%';
+          img.src=cfg.supabaseUrl+'/storage/v1'+signedURL;
+          await img.decode();
+          btn.replaceChildren(img);btn.title='Ampliar foto';btn.onclick=()=>ampliarFoto(img);
+        }catch{
+          btn.textContent='Tentar carregar novamente';btn.onclick=carregar;
+        }finally{btn.disabled=false}
+      };
+      carregar();
+    }
+  }
+
   function mostrarMiniaturas(row) {
+    mostrarBanco(row);
     row.querySelector('.fotos-miniaturas')?.remove();
     const chave = getChaveItem(row);
     const arquivos = fotosPendentes.get(chave);
@@ -279,7 +359,7 @@
     const target = event.target;
     if (!target || target.type !== 'radio') return;
     const row = target.closest('.item-row');
-    if (row) atualizarFoto(row);
+    if (row) {atualizarFoto(row);mostrarBanco(row);}
   });
 
   async function iniciar() {
@@ -287,6 +367,7 @@
     // uma nova varredura de todas as linhas do checklist.
     document.querySelectorAll('.item-row').forEach(atualizarFoto);
     await restaurarFotos();
+    document.querySelectorAll(".item-row[data-fotos-banco]").forEach(row=>{if(!fotosPendentes.has(getChaveItem(row))||getStatus(row)!=="NC")mostrarBanco(row)});
   }
 
   const pronto=iniciar();
