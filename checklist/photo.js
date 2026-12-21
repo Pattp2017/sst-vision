@@ -4,6 +4,7 @@
 // =========================================================
 (function () {
   const fotosPendentes = new Map();
+  const processando=new Set();
   const DB_NAME = 'checklist_fotos_offline';
   const DB_VERSION = 1;
   const FOTO_MAX_DIMENSAO = 1600;
@@ -211,7 +212,9 @@
     input.style.display = 'none';
     document.body.appendChild(input);
     input.addEventListener('change', async () => {
-      await registrarFotos(row, Array.from(input.files || []));
+      const tarefa=registrarFotos(row,Array.from(input.files||[]));
+      processando.add(tarefa);
+      try{await tarefa}finally{processando.delete(tarefa)}
       input.remove();
     }, { once: true });
     input.click();
@@ -284,14 +287,12 @@
     // uma nova varredura de todas as linhas do checklist.
     document.querySelectorAll('.item-row').forEach(atualizarFoto);
     await restaurarFotos();
-    // A montagem do checklist é assíncrona. Uma única restauração tardia é suficiente.
-    setTimeout(restaurarFotos, 1200);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
-  else iniciar();
+  const pronto=iniciar();
 
   window.VistoriaFotos = {
+    async aguardarFotos(){await pronto;await Promise.all([...processando]);},
     getFoto(row) { const f = fotosPendentes.get(getChaveItem(row)); return Array.isArray(f) ? f[0] : f || null; },
     getFotosPorDados(setor, item) { const f = fotosPendentes.get(setor + '||' + item); return f ? (Array.isArray(f) ? f : [f]) : []; },
     getFotoPorDados(setor, item) { return fotosPendentes.get(setor + '||' + item) || null; },
@@ -312,7 +313,7 @@
 
 // Módulo isolado para incluir itens somente na vistoria atual.
 (function carregarModuloAdicionarItem() {
-  if (document.querySelector('script[data-vistoria-add-item]')) return;
+  if (document.querySelector('script[data-vistoria-add-item],script[src*="vistoria-add-item.js"]')) return;
   const script = document.createElement('script');
   script.src = 'vistoria-add-item.js?v=1';
   script.dataset.vistoriaAddItem = 'true';
@@ -321,7 +322,7 @@
 
 // Módulo isolado para medida corretiva recomendada das N/C.
 (function carregarModuloMedidaCorretiva() {
-  if (document.querySelector('script[data-vistoria-medida-corretiva]')) return;
+  if (document.querySelector('script[data-vistoria-medida-corretiva],script[src*="vistoria-medida-corretiva.js"]')) return;
   const script = document.createElement('script');
   script.src = 'vistoria-medida-corretiva.js?v=1';
   script.dataset.vistoriaMedidaCorretiva = 'true';
