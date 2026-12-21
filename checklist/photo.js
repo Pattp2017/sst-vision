@@ -292,6 +292,7 @@
   const pronto=iniciar();
 
   window.VistoriaFotos = {
+    esquecerFotos(chaves){for(const k of chaves)fotosPendentes.delete(k);},
     async aguardarFotos(){await pronto;await Promise.all([...processando]);},
     getFoto(row) { const f = fotosPendentes.get(getChaveItem(row)); return Array.isArray(f) ? f[0] : f || null; },
     getFotosPorDados(setor, item) { const f = fotosPendentes.get(setor + '||' + item); return f ? (Array.isArray(f) ? f : [f]) : []; },
