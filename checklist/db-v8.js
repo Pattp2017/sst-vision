@@ -98,6 +98,47 @@
     return caminho;
   }
 
+  // Alterar apenas as linhas desta vistoria, preservando anexos e NC de outros aparelhos.
+  async function gravarRespostas(id, itens, fila=false) {
+    if (!itens.length) throw Error('Nenhuma resposta para gravar.');
+    const url=SUPABASE_URL+'/rest/v1/'+TABELA_ITENS+'?vistoria_id=eq.'+encodeURIComponent(id);
+    const consulta=await fetch(url+'&select=*',{headers:getHeaders(),cache:'no-store'});
+    if(!consulta.ok) throw Error('Não foi possível consultar as respostas atuais.');
+    const anteriores=await consulta.json();
+    if(anteriores.length>=1000) throw Error('A consulta das respostas atingiu o limite de leitura.');
+    const chave=x=>JSON.stringify([x.setor,x.item]);
+    const grupos=new Map();
+    for(const x of anteriores){
+      if(!grupos.has(chave(x)))grupos.set(chave(x),[]);
+      grupos.get(chave(x)).push(x);
+    }
+    const novos=[],mudancas=[];
+    for(const item of itens){
+      const grupo=grupos.get(chave(item));
+      const iguais=x=>x.status===item.status && ['observacao','responsavel_nc','data_nc'].every(k=>(x[k]||'')===(item[k]||''));
+      if(!grupo?.length){novos.push(item);continue}
+      let i=grupo.findIndex(iguais);
+      const anterior=grupo.splice(i<0?0:i,1)[0];
+      if(iguais(anterior)&&!item.foto_path)continue;
+      if(anterior.status==='NC' && (fila || !window.ncCarregadas?.has(chave(item))) && !iguais(anterior)){
+        throw Error('Há uma NC diferente no banco em '+item.setor+'. Confira o relatório antes de salvar novamente.');
+      }
+      if(anterior.id==null && anteriores.filter(x=>chave(x)===chave(item)).length!==1)throw Error('Resposta ambígua. Confira os itens repetidos.');
+      const campos={status:item.status,observacao:item.observacao,responsavel_nc:item.responsavel_nc,data_nc:item.data_nc};
+      if(item.foto_path){campos.foto_path=item.foto_path;campos.arquivar_foto=true}
+      mudancas.push({anterior,campos});
+    }
+    if(novos.length)await inserirItens(novos);
+    for(let i=0;i<mudancas.length;i+=6)await Promise.all(mudancas.slice(i,i+6).map(async ({anterior,campos})=>{
+      const filtro=new URLSearchParams({status:'eq.'+anterior.status,select:'status'});
+      if(anterior.id!=null)filtro.set('id','eq.'+anterior.id);else{filtro.set('setor','eq.'+anterior.setor);filtro.set('item','eq.'+anterior.item)}
+      if(anterior.status==='NC')for(const k of ['observacao','responsavel_nc','data_nc'])filtro.set(k,anterior[k]==null?'is.null':'eq.'+anterior[k]);
+      const r=await fetch(url+'&'+filtro,{method:'PATCH',headers:getHeaders('return=representation'),body:JSON.stringify(campos)});
+      if(!r.ok||(await r.json()).length!==1)throw Error('Resposta não confirmada em '+anterior.setor+'. Confira a sincronização.');
+    }));
+    if(!fila)window.ncCarregadas=new Set(itens.filter(x=>x.status==='NC').map(chave));
+  }
+
   async function salvarItens(vistoriaId) {
     const itens = getItensChecklist(vistoriaId);
     let totalFotosEnviadas = 0;
@@ -113,8 +154,7 @@
       totalFotosEnviadas += caminhos.length;
       console.info('[Fotos] Item:', item.item, 'selecionadas:', arquivos.length, 'enviadas:', caminhos.length);
     }
-    await apagarItens(vistoriaId);
-    await inserirItens(itens);
+    await gravarRespostas(vistoriaId,itens);
     // Conferência de leitura após gravação: evita declarar sucesso com fotos incompletas.
     const verificacao = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_ITENS}?vistoria_id=eq.${encodeURIComponent(vistoriaId)}&select=setor,item,foto_path`, { headers: getHeaders() });
     if (!verificacao.ok) throw new Error('Não foi possível conferir as fotografias salvas.');
@@ -182,8 +222,7 @@
   async function sincronizarRegistro(pendente) {
     const id = pendente.vistoria_id;
     await atualizarVistoria(id, pendente.dados);
-    await apagarItens(id);
-    await inserirItens((pendente.itens || []).map(item => ({ ...item, vistoria_id: id })));
+    await gravarRespostas(id,(pendente.itens || []).map(item => ({ ...item, vistoria_id: id })),true);
     removerPendente(id);
     return true;
   }
