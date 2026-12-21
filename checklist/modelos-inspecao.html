@@ -477,6 +477,16 @@
         placeholder="Buscar modelo..."
       >
 
+      <button type="button" class="btn" id="colar-modelo">Importar texto</button>
+      <dialog id="importacao" style="width:min(92vw,600px);border:0;border-radius:12px">
+        <form method="dialog">
+          <label for="texto-modelo">Comece cada local com # e escreva um item por linha.</label>
+          <textarea id="texto-modelo" rows="12" style="width:100%;height:40vh" placeholder="# Escritório&#10;Kit de primeiros socorros"></textarea>
+          <p id="erro-importacao" role="alert"></p>
+          <button class="btn" type="button" id="revisar-modelo">Revisar modelo</button>
+          <button type="submit">Cancelar</button>
+        </form>
+      </dialog>
       <button class="btn" id="novo" type="button">
         + Novo modelo
       </button>
@@ -975,6 +985,39 @@
     );
   }
 
+
+  const dialogo = document.getElementById('importacao');
+  document.getElementById('colar-modelo').onclick = () => dialogo.showModal();
+  document.getElementById('revisar-modelo').onclick = () => {
+    const blocos = [];
+    const erro = document.getElementById('erro-importacao');
+    for (const linha of document.getElementById('texto-modelo').value.split(/\r?\n/)) {
+      const texto = linha.trim();
+      if (!texto) continue;
+      if (texto.startsWith('#')) {
+        const nome = texto.slice(1).trim();
+        if (!nome || blocos.some(b => norm(b.nome) === norm(nome))) {
+          erro.textContent = 'Local vazio ou repetido: ' + nome;
+          return;
+        }
+        const mestre = locaisMestre.find(l => norm(l.nome) === norm(nome));
+        blocos.push({nome, local_mestre_id:mestre?.id || null, itens:[]});
+      } else {
+        if (!blocos.length) { erro.textContent = 'Informe primeiro um local com #.'; return; }
+        const item = itensMestre.find(i => norm(i.descricao) === norm(texto));
+        blocos[blocos.length-1].itens.push({texto, item_mestre_id:item?.id || null});
+      }
+    }
+    if (!blocos.length || blocos.some(b => !b.itens.length)) {
+      erro.textContent = 'Informe pelo menos um item em cada local.';
+      return;
+    }
+    dialogo.close();
+    erro.textContent = '';
+    novo();
+    locais = blocos;
+    renderLocais();
+  };
 
   function novo() {
 
