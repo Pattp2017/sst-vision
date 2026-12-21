@@ -228,7 +228,16 @@
       const grupo={x,antigos,novos:[]};locais.set(k,grupo);
       arquivos.forEach((arquivo,j)=>tarefas.push({grupo,arquivo,j}));
     }
-    for(const [k,arqs] of fotos)if(arqs.length&&!locais.has(k))throw Error('Há fotos de um item ausente. Confira a vistoria antes de salvar: '+k);
+    // O IndexedDB pode conter anexos de locais retirados desta vistoria em outro aparelho.
+    // Só enviamos os arquivos associados a respostas atuais, sem apagar os demais.
+    const ativos=new Set(estrutura.map(x=>x.local_nome_snapshot+'||'+x.item_descricao_snapshot));
+    let fotosFora=0;
+    for(const [k,arqs] of fotos){
+      if(!arqs.length||locais.has(k))continue;
+      if(ativos.has(k))throw Error('Falta uma resposta de item ativo com foto. Reabra o checklist neste aparelho: '+k);
+      fotosFora+=arqs.length;
+    }
+    const avisoFotos=fotosFora?' · '+fotosFora+' foto(s) de itens fora da vistoria mantida(s) apenas no aparelho.':'';
     const cacheKey='checklist_uploads_'+id;
     const mem=JSON.parse(localStorage.getItem(cacheKey)||'{}');
     for(let i=0;i<tarefas.length;i++){
@@ -255,7 +264,7 @@
       const confirmados=gravados.filter(a=>chaveResposta(a)===chaveResposta(x)).flatMap(a=>caminhos(a.foto_path));
       if(!novos.every(c=>confirmados.includes(c)))throw Error('Foto não confirmada em '+x.setor);
     }
-    return {itens,totalNC,totalFotosEnviadas:tarefas.length,totalRegistrado:gravados.reduce((n,x)=>n+caminhos(x.foto_path).length,0)};
+    return {itens,totalNC,fotosFora,avisoFotos,totalFotosEnviadas:tarefas.length,totalRegistrado:gravados.reduce((n,x)=>n+caminhos(x.foto_path).length,0)};
   }
 
   function validarItensNC() {
@@ -365,7 +374,7 @@
       removerPendente(vistoriaId);
       if (window.VistoriaPersist?.saveAll) window.VistoriaPersist.saveAll();
       const incompletas=resultadoFotos.itens.filter(x=>x.status==='NC'&&((x.observacao||'').trim().length<3||!x.responsavel_nc||!x.data_nc)).length;
-      const resumo=resultadoFotos.itens.length+' itens · '+resultadoFotos.totalNC+' NC · '+resultadoFotos.totalRegistrado+' foto(s)';
+      const resumo=resultadoFotos.itens.length+' itens · '+resultadoFotos.totalNC+' NC · '+resultadoFotos.totalRegistrado+' foto(s)'+resultadoFotos.avisoFotos;
       alert('Confirmado no banco: '+resumo+(incompletas?'\\nComplete os dados de '+incompletas+' NC antes de concluir.':''));
       return { ...vistoria, id: vistoriaId, resumoBanco:resumo };
     } catch (erro) {
