@@ -386,8 +386,8 @@
       const rC = createRadio(name, 'C', statusAtual === 'C');
       const rNC = createRadio(name, 'NC', statusAtual === 'NC');
       const rNA = createRadio(name, 'NA', statusAtual === 'NA');
-      const rP = checklistDocumental ? createRadio(name, 'P', statusAtual === 'P') : null;
-      const opcoes = checklistDocumental ? [[rC,'C'],[rNC,'NC'],[rP,'P'],[rNA,'NA']] : [[rC,'C'],[rNC,'N/C'],[rNA,'N/A']];
+      const rP = (checklistDocumental || statusAtual === 'P') ? createRadio(name, 'P', statusAtual === 'P') : null;
+      const opcoes = rP ? [[rC,'C'],[rNC,'NC'],[rP,'P'],[rNA,'NA']] : [[rC,'C'],[rNC,'N/C'],[rNA,'N/A']];
       opcoes.forEach(([radio,texto]) => {
         const label = document.createElement('label'); label.appendChild(radio); label.appendChild(document.createTextNode(texto)); opts.appendChild(label);
       });
