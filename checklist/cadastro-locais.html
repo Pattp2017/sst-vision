@@ -17,7 +17,7 @@
 <label>Nome do local<input id="setorNovo" style="width:100%"></label>
 <label>Itens, um por linha<textarea id="itensNovos" style="width:100%;height:32vh"></textarea></label>
 <label>Adicionar também à vistoria<select id="destino" style="width:100%;padding:10px"><option value="">Somente cadastro</option></select></label>
-<p>Os itens existentes serão preservados. Novos itens entram como pendentes (P).</p>
+<p>Os itens existentes serão preservados. Novos itens aparecem como P (pendente). Avalie antes de concluir.</p>
 <p id="retorno" role="status"></p>
 <button class="btn" type="button" id="enviarLote">Vincular itens</button>
 <button type="button" id="sairLote">Fechar</button></dialog>
@@ -97,7 +97,7 @@
         const existe=(arr,i)=>arr.some(a=>norm(a.local_nome_snapshot)===norm(local.nome)&&(a.item_mestre_id===i.id||norm(a.item_descricao_snapshot)===norm(i.descricao)));
         const incluir=lista.filter(i=>!existe(atuais,i));
         let pos=Math.max(0,...atuais.map(i=>Number(i.ordem)||0));
-        if(incluir.length)await inserir('checklist_vistoria_itens',incluir.map(i=>({vistoria_id:vid,local_id:local.id,item_mestre_id:i.id,local_nome_snapshot:local.nome,item_descricao_snapshot:i.descricao,ordem:++pos,status:'P',observacao:null})));
+        if(incluir.length)await inserir('checklist_vistoria_itens',incluir.map(i=>({vistoria_id:vid,local_id:local.id,item_mestre_id:i.id,local_nome_snapshot:local.nome,item_descricao_snapshot:i.descricao,ordem:++pos,status:'NA',observacao:'[PENDENTE DE VERIFICAÇÃO]'})));
         const depois=await api(consulta);
         if(!lista.every(i=>existe(depois,i)))throw Error('Verifique os itens da vistoria.');
         resultado+=' '+incluir.length+' incluídos e '+lista.length+' conferidos na vistoria.';
