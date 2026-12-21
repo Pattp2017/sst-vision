@@ -98,7 +98,7 @@
  .report .rv-fotos-grid img,.report .rv-foto-nc img{max-height:85mm}
 }
 .rv-timbrado-tabela .rv-logo-celula{width:18%;vertical-align:middle;padding:3px 6px}.rv-logo-emissora{display:block;width:100%;max-height:19mm;object-fit:contain;margin:auto}.rv-logo-ausente{font-size:9px;color:#64748b}.rv-timbrado-tabela th:not(.rv-logo-celula){vertical-align:middle}@media print{.rv-logo-emissora{max-height:19mm}.rv-timbrado-tabela .rv-logo-celula{padding:2px 5px!important}}.rv-timbrado-tabela .rv-logo-celula{width:20%;vertical-align:middle!important;text-align:center!important;padding:4px 8px!important}.rv-timbrado-tabela .rv-logo-emissora{display:block;width:auto;max-width:100%;height:auto;max-height:25mm;object-fit:contain;margin:0 auto}.rv-timbrado-tabela .rv-timbrado-titulo{vertical-align:middle!important}@media print{.rv-timbrado-tabela .rv-logo-celula{padding:3px 6px!important}.rv-timbrado-tabela .rv-logo-emissora{max-height:25mm}}.rv-timbrado-tabela .rv-logo-celula{width:20%!important}.rv-timbrado-tabela .rv-timbrado-titulo{width:80%!important;height:28mm;vertical-align:middle!important}@media print{.rv-timbrado-tabela .rv-timbrado-titulo{height:28mm}}.rv-filtros{border:1px solid #cbd5e1;border-radius:8px;margin:12px 0;padding:12px}.rv-filtros legend{font-weight:bold;font-size:14px}.rv-filtros label{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;cursor:pointer}.rv-filtros input[type="checkbox"]{width:20px;height:20px;padding:0;flex-shrink:0}.rv-status{display:block;font-size:10px;font-weight:bold;margin-top:4px;color:#334155}.rv-bloco-status{margin:14px 0}.rv-bloco-status h3{font-size:12px;margin:10px 0 6px;break-after:avoid}.rv-bloco-status p{font-size:11px}.report .rv-itens-gerados th:first-child{width:8%}.report .rv-itens-gerados th:nth-child(2){width:24%}.report .rv-itens-gerados th:nth-child(3){width:68%}.report .rv-itens-gerados th,.report .rv-itens-gerados td{border:1px solid #b8c2cd}</style><link rel="stylesheet" href="./css/navigation-layout.css"><script src="./js/navigation.js" defer></script></head><body><header><div style="max-width:1000px;margin:auto"><a href="./checklist/checklists.html">‹ Voltar aos checklists</a><h1>Relatório de Visita Técnica</h1><div>SST Vision · Segurança e Saúde no Trabalho</div></div></header>
-<main><section class="panel editor"><h2>Horários da visita</h2><p class="hint" id="aviso">Dados carregados da visita, quando disponível.</p><div class="grid"><div hidden><input id="empresa"></div><div hidden><input id="data" type="date"></div><div><label>Horário de início</label><input id="hora_inicio" type="time"></div><div><label>Horário de término</label><input id="hora_fim" type="time"></div><div hidden><input id="consultor"></div><div hidden><input id="responsavel_acompanhamento"></div><div hidden><input id="tipo"></div></div><div hidden><label>Objetivo da visita (opcional)</label><textarea id="objetivo">Realizar acompanhamento técnico das condições de Segurança e Saúde no Trabalho (SST), visando identificar oportunidades de melhoria e contribuir para a prevenção de acidentes e doenças ocupacionais.</textarea></div><div id="rv-antigo" hidden><h2>Atividades realizadas</h2><label>Descreva o que efetivamente foi executado</label><textarea id="atividades"></textarea><h2>2. Situações identificadas</h2><div id="itens"></div><div class="actions"><button class="btn secondary" id="adicionar">＋ Adicionar registro</button></div></div><h2>Resultados importados do checklist</h2><fieldset class="rv-filtros"><legend>Itens exibidos no relatório</legend><label><input type="checkbox" id="exibirC" checked> Exibir itens conformes (C)</label><label><input type="checkbox" id="exibirP" checked> Exibir itens pendentes (P)</label><label><input type="checkbox" id="exibirNA" checked> Exibir itens não aplicáveis (NA)</label><p class="hint">Os itens não conformes (NC) sempre aparecem. A seleção altera apenas o relatório.</p></fieldset><p class="hint" id="resumo-checklist">Carregando registros da vistoria...</p><button class="btn secondary" type="button" id="atualizarChecklist">Atualizar dados do checklist</button><h2>3. Considerações finais</h2><label>Considerações finais (editáveis)</label><textarea id="conclusao"></textarea><label>Próxima visita / acompanhamento</label><input id="proxima" type="date"><div class="actions"><button class="btn" id="salvar">Salvar rascunho</button><button class="btn secondary" id="visualizar" type="button">Melhorar com IA e visualizar</button><button class="btn secondary" id="previaSimples" type="button">Atualizar sem IA</button><button class="btn" id="pdf">Gerar PDF / Imprimir</button></div><div id="revisaoIA" class="panel" hidden style="border:1px solid #94a3b8"><h2>Revisão sugerida pela IA</h2><p class="hint">Confira os textos antes de aceitar. Nenhuma sugestão será aplicada automaticamente.</p><div id="comparacaoIA"></div><div class="actions"><button class="btn" type="button" id="aceitarIA">Aceitar sugestões</button><button class="btn secondary" type="button" id="descartarIA">Manter original</button></div></div><p class="hint">Rascunho salvo somente neste navegador. Para PDF, escolha “Salvar como PDF” na janela de impressão. Revise os registros antes de emitir.</p></section><section class="panel"><div id="previa" class="report"></div></section></main>
+<main><section class="panel editor"><h2>Horários da visita</h2><p class="hint" id="aviso">Dados carregados da visita, quando disponível.</p><div class="grid"><div hidden><input id="empresa"></div><div hidden><input id="data" type="date"></div><div><label>Horário de início</label><input id="hora_inicio" type="time"></div><div><label>Horário de término</label><input id="hora_fim" type="time"></div><div hidden><input id="consultor"></div><div hidden><input id="responsavel_acompanhamento"></div><div hidden><input id="tipo"></div></div><div hidden><label>Objetivo da visita (opcional)</label><textarea id="objetivo">Realizar acompanhamento técnico das condições de Segurança e Saúde no Trabalho (SST), visando identificar oportunidades de melhoria e contribuir para a prevenção de acidentes e doenças ocupacionais.</textarea></div><div id="rv-antigo" hidden><h2>Atividades realizadas</h2><label>Descreva o que efetivamente foi executado</label><textarea id="atividades"></textarea><h2>2. Situações identificadas</h2><div id="itens"></div><div class="actions"><button class="btn secondary" id="adicionar">＋ Adicionar registro</button></div></div><h2>Resultados importados do checklist</h2><fieldset class="rv-filtros"><legend>Itens exibidos no relatório</legend><label><input type="checkbox" id="exibirC" checked> Exibir itens conformes (C)</label><label><input type="checkbox" id="exibirP" checked> Exibir itens pendentes (P)</label><label><input type="checkbox" id="exibirNA" checked> Exibir itens não aplicáveis (NA)</label><p class="hint">Os itens não conformes (NC) sempre aparecem. A seleção altera apenas o relatório.</p></fieldset><div id="recuperar-nc" style="background:#fff6dc;color:#624410;padding:0 12px;border-radius:8px"></div><p class="hint" id="resumo-checklist">Carregando registros da vistoria...</p><button class="btn secondary" type="button" id="atualizarChecklist">Atualizar dados do checklist</button><h2>3. Considerações finais</h2><label>Considerações finais (editáveis)</label><textarea id="conclusao"></textarea><label>Próxima visita / acompanhamento</label><input id="proxima" type="date"><div class="actions"><button class="btn" id="salvar">Salvar rascunho</button><button class="btn secondary" id="visualizar" type="button">Melhorar com IA e visualizar</button><button class="btn secondary" id="previaSimples" type="button">Atualizar sem IA</button><button class="btn" id="pdf">Gerar PDF / Imprimir</button></div><div id="revisaoIA" class="panel" hidden style="border:1px solid #94a3b8"><h2>Revisão sugerida pela IA</h2><p class="hint">Confira os textos antes de aceitar. Nenhuma sugestão será aplicada automaticamente.</p><div id="comparacaoIA"></div><div class="actions"><button class="btn" type="button" id="aceitarIA">Aceitar sugestões</button><button class="btn secondary" type="button" id="descartarIA">Manter original</button></div></div><p class="hint">Rascunho salvo somente neste navegador. Para PDF, escolha “Salvar como PDF” na janela de impressão. Revise os registros antes de emitir.</p></section><section class="panel"><div id="previa" class="report"></div></section></main>
 <script src="./treinamento/supabase-config.js"></script>
 <script src="./js/identidade-relatorios.js?v=20261125-marca-lateral"></script>
 <script>
@@ -136,7 +136,7 @@ function filtrosRelatorio(){return {C:$('exibirC').checked,P:$('exibirP').checke
 function itensVisiveisRelatorio(){const filtros=filtrosRelatorio();return dadosChecklist.filter(x=>x.status==='NC'||filtros[x.status]===true)}
 function atualizarResumoRelatorio(){
  if(!dadosChecklist.length)return;
- $('resumo-checklist').textContent=(documental?'Documental: ':'Campo: ')+dadosChecklist.length+' itens carregados; '+itensVisiveisRelatorio().length+' incluídos no relatório; '+dadosChecklist.reduce((total,x)=>total+caminhosFotos(x.foto_path).length,0)+' foto(s) registradas no banco.';
+ $('resumo-checklist').textContent=(documental?'Documental: ':'Campo: ')+dadosChecklist.length+' itens carregados · '+dadosChecklist.filter(x=>x.status==='NC').length+' NC no banco · '+itensVisiveisRelatorio().length+' incluídos no relatório; '+dadosChecklist.reduce((total,x)=>total+caminhosFotos(x.foto_path).length,0)+' foto(s) registradas no banco.';
 }
 function snapshot(){sync();return {campos:Object.fromEntries(campos.map(k=>[k,$(k).value])),itens,filtrosRelatorio:filtrosRelatorio()}}
 function githubRaw(url){const v=String(url||'');const m=v.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);return m?'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/'+m[4]:v}
@@ -292,13 +292,70 @@ function preencherConsideracoesFinais(){
  preview();
 }
 
+function conferirRespostasDoAparelho(vistoriaId,registro,base,key){
+ const box=$('recuperar-nc');
+ box.replaceChildren();
+ const ler=prefixo=>{try{const r=JSON.parse(localStorage.getItem(prefixo+vistoriaId));return r?.vistoria_id===vistoriaId?r:null}catch{return null}};
+ const origens=[ler('checklist_vistoria_local_v3_'),ler('checklist_sync_vistoria_v1_'),ler('checklist_reserva_nc_')].filter(Boolean).sort((a,b)=>String(b.salvo_em).localeCompare(String(a.salvo_em)));
+ const chave=x=>JSON.stringify([x.setor,x.item]);
+ const opcoes=new Map();
+ for(const origem of origens){
+   const contagem=new Map();
+   for(const item of origem.items||origem.itens||[]){
+     if(item.status!=='NC'||!item.setor||!item.item)continue;
+     const k=chave(item), indice=contagem.get(k)||0;
+     contagem.set(k,indice+1);
+     const iguais=dadosChecklist.filter(x=>chave(x)===k);
+     if(iguais.filter(x=>x.status==='NC').length>indice||opcoes.has(k+indice))continue;
+     opcoes.set(k+indice,{item,alvo:iguais.length===1&&indice===0?iguais[0]:null});
+   }
+ }
+ const adicionar=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;box.append(el);return el};
+ if(!opcoes.size){
+   adicionar('p',origens.length?'Nenhuma NC adicional encontrada neste aparelho.':'Se faltarem NC, abra este relatório no navegador usado na vistoria para consultar o rascunho local.');
+   return;
+ }
+ adicionar('strong',opcoes.size+' NC neste aparelho que não aparecem no banco. Confira antes de recuperar.');
+ const selecao=[];
+ for(const {item,alvo} of opcoes.values()){
+   const obs=item.obs||item.observacao||'';
+   const linha=adicionar('label',item.setor+' — '+item.item+' • '+obs+' • '+(item.responsavel_nc||'')+' '+(item.data_nc||''));
+   linha.style.cssText='display:block;margin:12px 0;white-space:pre-wrap';
+   if(!alvo||registro.status!=='EM_ANDAMENTO'||!['C','NA','P'].includes(alvo.status)||!obs.trim()||!item.responsavel_nc||!item.data_nc){
+     linha.append(' (confira no checklist antes de salvar)');continue;
+   }
+   const check=document.createElement('input');check.type='checkbox';check.style.width='auto';linha.prepend(check);
+   selecao.push({check,item,alvo,obs});
+ }
+ adicionar('p','A recuperação altera apenas os itens marcados. Fotos que estão só no celular devem ser sincronizadas pelo checklist.');
+ if(!selecao.length)return;
+ const botao=adicionar('button','Recuperar NC selecionadas');botao.type='button';botao.className='btn';
+ const estado=adicionar('p','');
+ botao.onclick=async()=>{
+   const marcados=selecao.filter(x=>x.check.checked);
+   if(!marcados.length){estado.textContent='Marque as NC que deseja recuperar.';return}
+   if(!confirm('Gravar '+marcados.length+' NC desta vistoria no banco, com observação, responsável e prazo?'))return;
+   botao.disabled=true;
+   try{
+     const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'};
+     const v=await fetch(base+'?id=eq.'+encodeURIComponent(vistoriaId)+'&select=status',{headers,cache:'no-store'});
+     if(!v.ok||(await v.json())[0]?.status!=='EM_ANDAMENTO')throw Error('Vistoria indisponível ou concluída.');
+     for(const {item,alvo,obs} of marcados){
+       const filtros=new URLSearchParams({vistoria_id:'eq.'+vistoriaId,setor:'eq.'+item.setor,item:'eq.'+item.item,status:'eq.'+alvo.status,select:'status'});
+       const resp=await fetch(base.replace(/checklist_vistorias$/,'checklist_itens')+'?'+filtros,{method:'PATCH',headers,body:JSON.stringify({status:'NC',observacao:obs,responsavel_nc:item.responsavel_nc,data_nc:item.data_nc})});
+       if(!resp.ok||(await resp.json()).length!==1)throw Error('Não foi possível confirmar a alteração. Atualize os dados e confira as NC restantes.');
+     }
+     await carregarIdentificacaoChecklist();
+   }catch(e){estado.textContent=e.message;botao.disabled=false}
+ };
+}
 async function carregarIdentificacaoChecklist(){
  const vistoriaId=qs.get('vistoria_id');
  if(!vistoriaId){$('resumo-checklist').textContent='Abra este relatório pelo botão Relatório da Gestão de Checklists.';return;}
  try{
   const base='https://uofnninqxnsvaemxpwhh.supabase.co/rest/v1/checklist_vistorias';
   const key='sb_publishable_kCX0kt1EFYYL0sR3zQHDzg_6rLVRJQ8';
-  const resposta=await fetch(base+'?id=eq.'+encodeURIComponent(vistoriaId)+'&select=empresa_nome,responsavel_tecnico,responsavel_auditoria,data_auditoria,modelo_nome&limit=1',{headers:{apikey:key,Authorization:'Bearer '+key}});
+  const resposta=await fetch(base+'?id=eq.'+encodeURIComponent(vistoriaId)+'&select=empresa_nome,responsavel_tecnico,responsavel_auditoria,data_auditoria,modelo_nome,status&limit=1',{headers:{apikey:key,Authorization:'Bearer '+key}});
   if(!resposta.ok)throw Error('HTTP '+resposta.status);
   const registro=(await resposta.json())[0];
   if(!registro)throw Error('Vistoria não encontrada ou sem permissão de leitura.');
@@ -314,6 +371,7 @@ async function carregarIdentificacaoChecklist(){
   const itensResposta=await fetch('https://uofnninqxnsvaemxpwhh.supabase.co/rest/v1/checklist_itens?vistoria_id=eq.'+encodeURIComponent(vistoriaId)+'&select=setor,item,status,observacao,foto_path,arquivar_foto,responsavel_nc,data_nc',{headers:{apikey:key,Authorization:'Bearer '+key}});
   if(!itensResposta.ok)throw Error('Não foi possível carregar os itens: HTTP '+itensResposta.status);
   dadosChecklist=await itensResposta.json();
+  conferirRespostasDoAparelho(vistoriaId,registro,base,key);
   // A classificacao deve refletir a natureza dos locais do checklist.
   // "Máquinas e Equipamentos" é um grupo documental possível, não evidência de campo.
   const normalizar=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/^\d+\s*[-–.]\s*/,'');
