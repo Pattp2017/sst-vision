@@ -98,6 +98,17 @@
     <select id="select-local" class="select-local" aria-label="Selecionar local" disabled>
       <option value="ALL">Carregando locais...</option>
     </select>
+    <button type="button" class="btn" id="excluir-locais" style="background:#ae2929" hidden>Excluir locais</button>
+    <dialog id="dialog-locais" style="width:min(440px,88vw);border:0;border-radius:14px;padding:18px;color:#15354a" aria-labelledby="titulo-locais">
+      <h2 id="titulo-locais" style="margin:0">Excluir locais desta vistoria</h2>
+      <p>Selecione os locais a retirar. O modelo e os cadastros serão mantidos.</p>
+      <div id="lista-exclusao" style="max-height:45vh;overflow:auto;text-align:left"></div>
+      <p role="status" id="aviso-exclusao"></p>
+      <div style="display:flex;gap:10px">
+        <button type="button" class="btn" id="voltar-locais">Cancelar</button>
+        <button type="button" class="btn" style="background:#ae2929" id="remover-locais">Excluir selecionados</button>
+      </div>
+    </dialog>
   </div>
 
   <div id="checklist"><div style="padding:16px;text-align:center;">Carregando checklist...</div></div>
@@ -323,6 +334,9 @@
       window.ChecklistOffline?.updateNetworkStatus();
     }
 
+    if (vistoria?.status === 'EM_ANDAMENTO' && new URLSearchParams(location.search).get('modo') !== 'leitura') {
+      configurarExclusao(vistoria);
+    }
     populateLocalMenu();
     renderAllSections(initialData);
     selectLocal.disabled = false;
@@ -439,7 +453,7 @@
 
   document.addEventListener('input', event => {
     if (!monitorarAlteracoes) return;
-    if (event.target.closest?.('#saida-overlay')) return;
+    if (event.target.closest?.('#saida-overlay, #dialog-locais, #excluir-locais')) return;
     if (event.target === selectLocal) return;
     alteracoesNaoSalvas = true;
   });
@@ -466,6 +480,103 @@
   }
 
   selectLocal.addEventListener('change', () => showLocal(selectLocal.value));
+
+  function configurarExclusao(vistoria) {
+    const id = vistoria.id;
+    const abrir = document.getElementById('excluir-locais');
+    const dialogo = document.getElementById('dialog-locais');
+    const lista = document.getElementById('lista-exclusao');
+    const aviso = document.getElementById('aviso-exclusao');
+    const cancelar = document.getElementById('voltar-locais');
+    const excluir = document.getElementById('remover-locais');
+    const base = SUPABASE_URL + '/rest/v1/';
+    const filtro = '?vistoria_id=eq.' + encodeURIComponent(id);
+    const setores = () => [...checklistEl.querySelectorAll('.sector')];
+    const escolhidos = () => [...lista.querySelectorAll('input:checked')].map(c => c.value);
+    const atualizar = () => {
+      const total = escolhidos().length;
+      const todos = total === setores().length;
+      aviso.textContent = todos ? 'Mantenha pelo menos um local.' : total + ' selecionado(s)';
+      excluir.disabled = !total || todos;
+    };
+    abrir.hidden = false;
+    abrir.onclick = () => {
+      lista.replaceChildren();
+      for (const sec of setores()) {
+        const linha = document.createElement('label');
+        linha.style.cssText = 'display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid #dee6ec;cursor:pointer';
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.style.cssText = 'width:18px;height:18px;flex-shrink:0';
+        check.value = sec.dataset.setor;
+        check.checked = selectLocal.value !== 'ALL' && check.value === selectLocal.value;
+        linha.append(check, document.createTextNode(check.value + ' (' + sec.querySelectorAll('.item-row').length + ')'));
+        lista.append(linha);
+      }
+      atualizar();
+      dialogo.showModal();
+      lista.querySelector('input:checked')?.scrollIntoView({block:'nearest'});
+    };
+    dialogo.addEventListener('change', e => e.stopPropagation());
+    lista.onchange = atualizar;
+    cancelar.onclick = () => dialogo.close();
+    dialogo.oncancel = e => { if (cancelar.disabled) e.preventDefault(); };
+    excluir.onclick = async () => {
+      const nomes = escolhidos();
+      const remover = setores().filter(s => nomes.includes(s.dataset.setor));
+      if (!nomes.length || remover.length >= setores().length || cancelar.disabled) return;
+      if (!navigator.onLine) { aviso.textContent = 'Conecte-se à internet para excluir.'; return; }
+      if (!confirm('Excluir desta vistoria os locais abaixo?\n\n' + nomes.join('\n') +
+        '\n\nAs respostas, referências de fotos e localização desses locais serão removidas. A exclusão não pode ser desfeita.')) return;
+      cancelar.disabled = excluir.disabled = lista.inert = true;
+      aviso.textContent = 'Verificando a vistoria…';
+      let etapa = '';
+      try {
+        const ler = (key, padrao) => JSON.parse(localStorage.getItem(key) || padrao);
+        const gps = ler('checklist_gps_pendente_' + id, '{}');
+        if (localStorage.getItem('checklist_sync_vistoria_v1_' + id) ||
+            ler('checklist_add_item_fila_v1','[]').some(x => x.vistoria_id === id) ||
+            nomes.some(n => gps[n])) throw Error('Sincronize as alterações pendentes antes de excluir.');
+        const [atual] = await buscarJson(base + 'checklist_vistorias?id=eq.' + encodeURIComponent(id) + '&select=status');
+        if (id !== getVistoriaId() || atual?.status !== 'EM_ANDAMENTO') throw Error('Vistoria indisponível ou já concluída.');
+        const estrutura = await carregarSnapshotVistoria(id);
+        if (!estrutura.some(x => !nomes.includes(x.setor))) throw Error('Mantenha um local com itens salvos nesta vistoria.');
+        const visiveis = remover.flatMap(s => [...s.querySelectorAll('.item-row')]);
+        if (estrutura.some(x => nomes.includes(x.setor) && !visiveis.some(r => r.dataset.setor === x.setor && r.dataset.item === x.item)))
+          throw Error('Há itens novos. Salve e reabra a vistoria antes de excluir.');
+        const valor = encodeURIComponent('in.(' + nomes.map(n => JSON.stringify(n)).join(',') + ')');
+        for (const [tabela, campo, rotulo] of [
+          ['checklist_vistoria_locais','local_nome_snapshot','localização'],
+          ['checklist_itens','setor','respostas'],
+          ['checklist_vistoria_itens','local_nome_snapshot','itens']
+        ]) {
+          const url = base + tabela + filtro + '&' + campo + '=' + valor;
+          if (!(await buscarJson(url + '&select=' + campo + '&limit=1')).length) continue;
+          etapa = rotulo;
+          aviso.textContent = 'Removendo ' + rotulo + '…';
+          const r = await fetch(url, {method:'DELETE',headers:getSupabaseHeaders()});
+          if (!r.ok || (await buscarJson(url + '&select=' + campo + '&limit=1')).length)
+            throw Error('Não foi possível confirmar a exclusão de ' + rotulo + '.');
+        }
+        for (const sec of remover) sec.remove();
+        for (const o of [...selectLocal.options]) if (nomes.includes(o.value)) o.remove();
+        initialData = initialData.filter(x => !nomes.includes(x.setor));
+        const chave = 'checklist_locais_adicionados_v1_' + id;
+        localStorage.setItem(chave, JSON.stringify(ler(chave,'[]').filter(x => !nomes.includes(x.nome))));
+        window.ChecklistOffline?.saveModel(vistoria, initialData);
+        window.VistoriaPersist?.saveAll();
+        if (!selectLocal.value || selectLocal.value === 'ALL') selectLocal.value = setores()[0].dataset.setor;
+        selectLocal.dispatchEvent(new Event('change'));
+        await Promise.allSettled(visiveis.map(row => window.VistoriaFotos?.removerFoto(row)));
+        dialogo.close();
+      } catch (err) {
+        console.error(err);
+        aviso.textContent = (etapa ? 'A exclusão pode estar incompleta. Confira antes de tentar novamente. ' : '') + err.message;
+      } finally {
+        cancelar.disabled = excluir.disabled = lista.inert = false;
+      }
+    };
+  }
 
   function carregarScript(src) {
     return new Promise((resolve, reject) => {
