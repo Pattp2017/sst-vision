@@ -316,6 +316,20 @@
           : 'Nenhum item ativo foi encontrado na matriz do checklist.');
       }
 
+      if(vistoriaId){
+        const respostas=await buscarJson(SUPABASE_URL+'/rest/v1/checklist_itens?vistoria_id=eq.'+encodeURIComponent(vistoriaId)+'&select=setor,item,status,observacao,responsavel_nc,data_nc,foto_path,arquivar_foto');
+        const chave=x=>JSON.stringify([x.setor,x.item]);
+        const grupos=new Map();
+        for(const x of respostas){
+          if(!grupos.has(chave(x)))grupos.set(chave(x),[]);
+          grupos.get(chave(x)).push(x);
+        }
+        window.ncCarregadas=new Set(respostas.filter(x=>x.status==='NC').map(chave));
+        initialData=initialData.map(x=>{
+          const r=grupos.get(chave(x))?.shift();
+          return r?{...x,...r}:x;
+        });
+      }
       if (window.ChecklistOffline) {
         window.ChecklistOffline.saveModel(vistoria, initialData);
       }
@@ -617,9 +631,9 @@
       }
 
       await carregarModeloChecklist();
-      await carregarScript('persist.js?v=14');
+      await carregarScript('persist.js?v=15');
       await carregarScript('speech.js?v=13');
-      await carregarScript('db-v8.js?v=20');
+      await carregarScript('db-v8.js?v=21');
       await carregarScript('vistoria-medida-corretiva.js?v=2');
       await carregarScript('photo.js?v=14');
       await carregarScript('gps.js?v=3');
