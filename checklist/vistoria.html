@@ -98,7 +98,7 @@
     <select id="select-local" class="select-local" aria-label="Selecionar local" disabled>
       <option value="ALL">Carregando locais...</option>
     </select>
-    <button type="button" id="salvar-banco" class="btn" style="background:#087354;color:white" disabled>Salvar no banco</button>
+
     <span id="conta-banco" style="font-size:14px;font-weight:600"></span>
     <button type="button" class="btn" id="excluir-locais" style="background:#ae2929" hidden>Excluir locais</button>
     <div id="retorno-banco" role="status" style="flex-basis:100%;font-size:14px"></div>
@@ -117,7 +117,7 @@
   <div id="checklist"><div style="padding:16px;text-align:center;">Carregando checklist...</div></div>
 
   <div class="meta-actions">
-      <button class="btn-save" id="btn-salvar-meta" type="button">Salvar</button>
+      <button class="btn-save" id="btn-salvar-meta" type="button" disabled style="background:#087354">Salvar tudo no banco</button>
       <button class="btn" id="btn-concluir-checklist" type="button">Concluir Checklist</button>
       <button class="btn" id="btn-cancelar-checklist" type="button" style="background:#c53030;">Cancelar checklist</button>
     </div>
@@ -634,20 +634,20 @@
       }
 
       await carregarModeloChecklist();
-      await carregarScript('persist.js?v=15');
+      await carregarScript('persist.js?v=16');
       await carregarScript('speech.js?v=13');
-      await carregarScript('db-v8.js?v=22');
+      await carregarScript('db-v8.js?v=23');
       await carregarScript('vistoria-medida-corretiva.js?v=2');
-      await carregarScript('photo.js?v=14');
-      await carregarScript('gps.js?v=3');
       await carregarScript('vistoria-add-item.js?v=8');
+      await carregarScript('photo.js?v=15');
+      await carregarScript('gps.js?v=3');
 
       requestAnimationFrame(() => requestAnimationFrame(() => {
         alteracoesNaoSalvas = false;
         monitorarAlteracoes = true;
       }));
 
-      const banco=document.getElementById('salvar-banco');
+      const banco=btnSalvarMeta;
       const retorno=document.getElementById('retorno-banco');
       const contarNC=()=>{
         const nc=[...checklistEl.querySelectorAll('.item-row input[type=radio][value=NC]:checked')];
@@ -658,10 +658,13 @@
       checklistEl.addEventListener('change',()=>{contarNC();retorno.textContent='Alterações ainda não confirmadas no banco.'});
       checklistEl.addEventListener('input',()=>{retorno.textContent='Alterações ainda não confirmadas no banco.'});
       contarNC();
+      await window.VistoriaPersist.pronto;
+      await window.VistoriaFotos.aguardarFotos();
+      contarNC();
       banco.disabled=false;
       if(new URLSearchParams(location.search).get('modo')==='leitura')banco.hidden=true;
       banco.onclick=async()=>{
-        const controles=[banco,btnSalvarMeta,btnConcluirChecklist,btnCancelarChecklist,document.getElementById('excluir-locais')];
+        const controles=[banco,btnConcluirChecklist,btnCancelarChecklist,document.getElementById('excluir-locais')];
         const antes=controles.map(el=>el.disabled);
         controles.forEach(el=>el.disabled=true);
         checklistEl.inert=true;
@@ -670,6 +673,7 @@
           const r=await window.VistoriaDB.salvarVistoria({rascunhoBanco:true});
           if(!r?.resumoBanco||r.pendente_sync){retorno.textContent='Gravação não confirmada. Confira a conexão e tente novamente.';return}
           alteracoesNaoSalvas=false;
+          retorno.scrollIntoView({block:"center"});
           retorno.textContent='Confirmado no banco · '+r.resumoBanco+' · ';
           const link=document.createElement('a');
           link.href='../relatorio-visita.html?vistoria_id='+encodeURIComponent(r.id);
@@ -678,11 +682,7 @@
         finally{checklistEl.inert=false;controles.forEach((el,i)=>el.disabled=antes[i]);contarNC()}
       };
 
-      btnSalvarMeta.addEventListener('click', async () => {
-        if (!window.VistoriaDB) { alert('Módulo do banco não carregado.'); return; }
-        const resultado = await window.VistoriaDB.salvarVistoria();
-        if (resultado) alteracoesNaoSalvas = false;
-      });
+
 
       btnConcluirChecklist.addEventListener('click', async () => {
         if (!window.VistoriaDB) { alert('Módulo do banco não carregado.'); return; }
