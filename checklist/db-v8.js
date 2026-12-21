@@ -9,7 +9,7 @@
   const TABELA_ITENS = 'checklist_itens';
   const BUCKET_FOTOS = 'checklist-fotos';
   const FILA_PREFIX = 'checklist_sync_vistoria_v1_';
-  let sincronizando = false;
+  let sincronizando = false, gravandoBanco = false;
 
   function getHeaders(prefer = 'return=representation') {
     return { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: prefer };
@@ -139,8 +139,24 @@
     if(!fila)window.ncCarregadas=new Set(itens.filter(x=>x.status==='NC').map(chave));
   }
 
+  function verificarRespostas(itens,gravados){
+    const assinatura=x=>JSON.stringify([x.setor,x.item,x.status,...(x.status==='NC'?[x.observacao||'',x.responsavel_nc||'',x.data_nc||'']:[])]);
+    const saldo=new Map();
+    for(const x of gravados)saldo.set(assinatura(x),(saldo.get(assinatura(x))||0)+1);
+    for(const x of itens){
+      const k=assinatura(x);
+      if(!saldo.get(k))throw Error('Resposta não confirmada em '+x.setor+' — '+x.item);
+      saldo.set(k,saldo.get(k)-1);
+    }
+    const total=gravados.filter(x=>x.status==='NC').length;
+    if(total!==itens.filter(x=>x.status==='NC').length)throw Error('Existem outras NC no banco. Confira o relatório antes de continuar.');
+    return total;
+  }
+
   async function salvarItens(vistoriaId) {
     const itens = getItensChecklist(vistoriaId);
+    // Primeiro gravar as respostas, mesmo se uma fotografia falhar depois.
+    await gravarRespostas(vistoriaId,itens);
     let totalFotosEnviadas = 0;
     for (const item of itens) {
       if (!window.VistoriaFotos || typeof window.VistoriaFotos.getFotoPorDados !== 'function') break;
@@ -154,11 +170,12 @@
       totalFotosEnviadas += caminhos.length;
       console.info('[Fotos] Item:', item.item, 'selecionadas:', arquivos.length, 'enviadas:', caminhos.length);
     }
-    await gravarRespostas(vistoriaId,itens);
+    if(totalFotosEnviadas)await gravarRespostas(vistoriaId,itens);
     // Conferência de leitura após gravação: evita declarar sucesso com fotos incompletas.
-    const verificacao = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_ITENS}?vistoria_id=eq.${encodeURIComponent(vistoriaId)}&select=setor,item,foto_path`, { headers: getHeaders() });
+    const verificacao = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_ITENS}?vistoria_id=eq.${encodeURIComponent(vistoriaId)}&select=setor,item,status,observacao,responsavel_nc,data_nc,foto_path`, { headers: getHeaders(),cache:"no-store" });
     if (!verificacao.ok) throw new Error('Não foi possível conferir as fotografias salvas.');
     const gravados = await verificacao.json();
+    const totalNC = verificarRespostas(itens,gravados);
     for (const item of itens) {
       if (!item.foto_path) continue;
       const encontrado = gravados.find(x => x.setor === item.setor && x.item === item.item);
@@ -176,7 +193,7 @@
     if (totalFotosEnviadas && totalRegistrado < totalFotosEnviadas) {
       throw new Error('Foram enviadas ' + totalFotosEnviadas + ' fotos, mas somente ' + totalRegistrado + ' foram registradas no banco.');
     }
-    return { itens, totalFotosEnviadas, totalRegistrado };
+    return { itens, totalFotosEnviadas, totalRegistrado, totalNC };
   }
 
   function validarItensNC() {
@@ -188,6 +205,8 @@
     const primeiro = pendentes[0];
     const row = Array.from(document.querySelectorAll('.item-row')).find(r => r.dataset.setor === primeiro.setor && r.dataset.item === primeiro.item);
     if (row) {
+      const filtro=document.getElementById('select-local');
+      if(filtro){filtro.value=primeiro.setor;filtro.dispatchEvent(new Event('change'))}
       const alvo = (!primeiro.obs || primeiro.obs.trim().length < 3) ? row.querySelector('textarea.obs') : (!primeiro.responsavel_nc || !primeiro.responsavel_nc.trim()) ? row.querySelector('.responsavel-nc') : row.querySelector('.data-nc');
       const campos = row.querySelector('.campos-nc'); if (campos) campos.style.display = 'block';
       if (alvo) { alvo.classList.add('obs-required'); alvo.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => alvo.focus(), 300); }
@@ -228,7 +247,7 @@
   }
 
   async function sincronizarPendentes() {
-    if (sincronizando || !navigator.onLine) return false;
+    if (gravandoBanco || sincronizando || !navigator.onLine) return false;
     const pendentes = listarPendentes();
     if (!pendentes.length) return true;
     sincronizando = true;
@@ -245,10 +264,14 @@
     } finally { sincronizando = false; }
   }
 
-  async function salvarVistoria() {
+  async function salvarVistoria({rascunhoBanco=false}={}) {
+    if(gravandoBanco || sincronizando){alert('Há uma sincronização em andamento. Aguarde e tente novamente.');return null;}
+    if(rascunhoBanco && !navigator.onLine){window.VistoriaPersist?.saveAll();alert('Sem conexão. As respostas ainda não foram confirmadas no banco.');return null;}
     const botao = document.getElementById('btn-salvar-meta');
     const dados = getDadosFormulario();
-    if (!validar(dados) || !validarItensNC()) return null;
+    if (!validar(dados) || (!rascunhoBanco && !validarItensNC())) return null;
+    if(!window.VistoriaPersist?.collectResponses().length){alert('Aguarde o carregamento dos itens.');return null;}
+    gravandoBanco=true;
     if (window.VistoriaPersist?.saveAll) window.VistoriaPersist.saveAll();
     if (botao) { botao.disabled = true; botao.textContent = 'Salvando...'; }
 
@@ -263,6 +286,11 @@
         return { id: vistoriaId, ...dados, pendente_sync: true };
       }
 
+      if(rascunhoBanco){
+        if(!vistoriaId)throw Error('Abra uma vistoria em andamento.');
+        const consulta=await fetch(SUPABASE_URL+'/rest/v1/'+TABELA_VISTORIAS+'?id=eq.'+encodeURIComponent(vistoriaId)+'&select=status',{headers:getHeaders(),cache:'no-store'});
+        if(!consulta.ok||(await consulta.json())[0]?.status!=='EM_ANDAMENTO')throw Error('Vistoria não está em andamento.');
+      }
       let vistoria;
       if (vistoriaId) vistoria = await atualizarVistoria(vistoriaId, dados);
       else { vistoria = await criarVistoria(dados); vistoriaId = vistoria.id; }
@@ -270,10 +298,16 @@
       const resultadoFotos = await salvarItens(vistoriaId);
       removerPendente(vistoriaId);
       if (window.VistoriaPersist?.saveAll) window.VistoriaPersist.saveAll();
-      alert('Vistoria e itens salvos com sucesso.\\nFotografias registradas no banco: ' + resultadoFotos.totalRegistrado + '.');
-      return { ...vistoria, id: vistoriaId };
+      const incompletas=resultadoFotos.itens.filter(x=>x.status==='NC'&&((x.observacao||'').trim().length<3||!x.responsavel_nc||!x.data_nc)).length;
+      const resumo=resultadoFotos.itens.length+' itens · '+resultadoFotos.totalNC+' NC · '+resultadoFotos.totalRegistrado+' foto(s)';
+      alert('Confirmado no banco: '+resumo+(incompletas?'\\nComplete os dados de '+incompletas+' NC antes de concluir.':''));
+      return { ...vistoria, id: vistoriaId, resumoBanco:resumo };
     } catch (erro) {
       console.error('Falha ao salvar:', erro);
+      if(rascunhoBanco){
+        alert('Gravação não confirmada integralmente. Mantenha os dados neste aparelho e confira o relatório.\\n'+erro.message);
+        return null;
+      }
       if (vistoriaId) {
         try {
           const itens = getItensChecklist(vistoriaId);
@@ -286,6 +320,7 @@
       alert('Não foi possível salvar a vistoria.\n\n' + (erro?.message || String(erro)));
       return null;
     } finally {
+      gravandoBanco=false;
       if (botao) { botao.disabled = false; botao.textContent = 'Salvar'; }
     }
   }
