@@ -641,7 +641,7 @@
       await carregarModeloChecklist();
       await carregarScript('persist.js?v=16');
       await carregarScript('speech.js?v=13');
-      await carregarScript('db-v8.js?v=25');
+      await carregarScript('db-v8.js?v=26');
       await carregarScript('vistoria-medida-corretiva.js?v=2');
       await carregarScript('vistoria-add-item.js?v=8');
       await carregarScript('photo.js?v=16');
@@ -666,7 +666,9 @@
       await window.VistoriaPersist.pronto;
       await window.VistoriaFotos.aguardarFotos();
       contarNC();
-      banco.disabled=false;
+      banco.disabled=window.versaoSalvarChecklist!==26;
+      if(banco.disabled)retorno.textContent='Atualização incompleta. Reabra esta página com internet.';
+      else banco.textContent='Salvar tudo no banco · v26';
       if(new URLSearchParams(location.search).get('modo')==='leitura')banco.hidden=true;
       banco.onclick=async()=>{
         const controles=[banco,btnConcluirChecklist,btnCancelarChecklist,document.getElementById('excluir-locais')];
