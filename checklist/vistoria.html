@@ -408,6 +408,7 @@
       }
 
       const row = document.createElement('div');
+      if(d.foto_path)row.dataset.fotosBanco=typeof d.foto_path==='string'?d.foto_path:JSON.stringify(d.foto_path);
       row.className = 'item-row'; row.dataset.setor = d.setor; row.dataset.item = d.item; row.dataset.localId = d.local_id || ''; row.dataset.itemId = d.item_id || '';
       const main = document.createElement('div'); main.className = 'row-main';
       const lbl = document.createElement('div'); lbl.className = 'item-label'; lbl.textContent = d.item; main.appendChild(lbl);
@@ -644,7 +645,7 @@
       await carregarScript('db-v8.js?v=26');
       await carregarScript('vistoria-medida-corretiva.js?v=2');
       await carregarScript('vistoria-add-item.js?v=8');
-      await carregarScript('photo.js?v=16');
+      await carregarScript('photo.js?v=17');
       await carregarScript('gps.js?v=3');
 
       requestAnimationFrame(() => requestAnimationFrame(() => {
