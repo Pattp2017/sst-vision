@@ -543,8 +543,6 @@
       const remover = setores().filter(s => nomes.includes(s.dataset.setor));
       if (!nomes.length || remover.length >= setores().length || cancelar.disabled) return;
       if (!navigator.onLine) { aviso.textContent = 'Conecte-se à internet para excluir.'; return; }
-      if (!confirm('Excluir desta vistoria os locais abaixo?\n\n' + nomes.join('\n') +
-        '\n\nAs respostas, referências de fotos e localização desses locais serão removidas. A exclusão não pode ser desfeita.')) return;
       cancelar.disabled = excluir.disabled = lista.inert = true;
       aviso.textContent = 'Verificando a vistoria…';
       let etapa = '';
@@ -561,6 +559,10 @@
         const visiveis = remover.flatMap(s => [...s.querySelectorAll('.item-row')]);
         if (estrutura.some(x => nomes.includes(x.setor) && !visiveis.some(r => r.dataset.setor === x.setor && r.dataset.item === x.item)))
           throw Error('Há itens novos. Salve e reabra a vistoria antes de excluir.');
+        await window.VistoriaFotos?.aguardarFotos?.();
+        const plano=await window.FotosDaVistoria.prepararExclusaoFotos(id,nomes);
+        const mensagem='Excluir desta vistoria?\n\n'+nomes.join('\n')+'\n\nTambém serão excluídas as respostas, a localização e as fotos vinculadas.\nNeste aparelho: '+plano.total+' foto(s). No servidor: '+plano.nuvem.length+' arquivo(s) exclusivo(s).\n\nEsta ação é permanente. Cancelar mantém tudo.';
+        if(!confirm(mensagem)){aviso.textContent='Exclusão cancelada. Nenhum dado alterado.';return}
         const valor = encodeURIComponent('in.(' + nomes.map(n => JSON.stringify(n)).join(',') + ')');
         for (const [tabela, campo, rotulo] of [
           ['checklist_vistoria_locais','local_nome_snapshot','localização'],
@@ -584,8 +586,11 @@
         window.VistoriaPersist?.saveAll();
         if (!selectLocal.value || selectLocal.value === 'ALL') selectLocal.value = setores()[0].dataset.setor;
         selectLocal.dispatchEvent(new Event('change'));
-        await Promise.allSettled(visiveis.map(row => window.VistoriaFotos?.removerFoto(row)));
         dialogo.close();
+        try{
+          await window.FotosDaVistoria.apagarFotosConfirmadas(plano);
+          window.VistoriaFotos?.esquecerFotos?.([...plano.locais.keys()]);
+        }catch(e){alert('Locais removidos. '+e.message)}
       } catch (err) {
         console.error(err);
         aviso.textContent = (etapa ? 'A exclusão pode estar incompleta. Confira antes de tentar novamente. ' : '') + err.message;
@@ -636,10 +641,10 @@
       await carregarModeloChecklist();
       await carregarScript('persist.js?v=16');
       await carregarScript('speech.js?v=13');
-      await carregarScript('db-v8.js?v=24');
+      await carregarScript('db-v8.js?v=25');
       await carregarScript('vistoria-medida-corretiva.js?v=2');
       await carregarScript('vistoria-add-item.js?v=8');
-      await carregarScript('photo.js?v=15');
+      await carregarScript('photo.js?v=16');
       await carregarScript('gps.js?v=3');
 
       requestAnimationFrame(() => requestAnimationFrame(() => {
